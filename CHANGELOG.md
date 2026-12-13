@@ -27,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   empty mapping.
 - The missing-model message also gives `python -m spacy download <model>`.
 
+### Security
+
+- Detection now makes no network request. The first email found made Presidio's domain check
+  (tldextract) download the public suffix list from publicsuffix.org, falling back to GitHub,
+  and save it under `~/.cache/python-tldextract`. No personal data was sent, but the request
+  left the machine. The list bundled with tldextract is now read instead, in memory.
+
 ## [1.0.0] - 2026-12-12
 
 The first stable release. Upgrading is recommended: it fixes more cases where personal data or
