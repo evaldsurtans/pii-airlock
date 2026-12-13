@@ -1,4 +1,4 @@
-"""Technical tokens and model findings around them (pii_airlock/structure.py), offline.
+"""Technical tokens and model findings around them (src/pii_airlock/structure.py), offline.
 
 No model runs here: an analyzer double reports exactly the findings a test needs, so these
 tests show what the engine does with a finding whatever the model says.
