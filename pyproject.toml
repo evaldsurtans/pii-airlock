@@ -9,7 +9,8 @@ build-backend = "hatchling.build"
 name = "pii-airlock-core"
 version = "1.1.0"
 description = "Local, reversible PII anonymizer (Microsoft Presidio) for LLM workflows: the Python library"
-readme = "README.md"
+# Its own PyPI page, about the library; README.md (the repo, and app/) is about the command.
+readme = "src/README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [{ name = "Matinfo", email = "dev@matinfo.tech" }]

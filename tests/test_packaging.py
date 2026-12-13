@@ -3,6 +3,7 @@ pii-airlock (app/: the command, everything it needs, no code of its own)."""
 
 from __future__ import annotations
 
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -41,6 +42,16 @@ def test_old_install_commands_still_resolve():
 def test_the_command_ships_the_same_readme_and_license(name):
     # A copy, not a symlink: an sdist would hold the link, not the file.
     assert (ROOT / "app" / name).read_bytes() == (ROOT / name).read_bytes()
+
+
+def test_the_library_has_its_own_pypi_page():
+    # README.md is about the command; the library's PyPI page is about the library.
+    assert CORE["readme"] == "src/README.md"
+    page = (ROOT / CORE["readme"]).read_text(encoding="utf-8")
+    assert "pip install pii-airlock-core" in page and "from pii_airlock import" in page
+    # PyPI shows the page outside the repo: a relative link leads nowhere.
+    relative = re.findall(r"\]\((?!https://)([^)]*)\)", page)
+    assert not relative
 
 
 # --- a library-only install: a clear message, not a traceback ------------------------
