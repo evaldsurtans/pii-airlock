@@ -1,4 +1,4 @@
-"""Properties that hold for any generated text, offline (pii_airlock/structure.py, engine).
+"""Properties that hold for any generated text, offline (src/pii_airlock/structure.py, engine).
 
 No model runs here: an analyzer double flags whatever a test needs, up to the worst model,
 which reports the technical token itself as a person, a place or an organisation. Runs are

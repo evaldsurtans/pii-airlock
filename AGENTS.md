@@ -6,19 +6,19 @@ AI app? See the [user guide](https://pii-airlock.matinfo.tech/use/pick-your-setu
 ## What this project is
 
 `pii-airlock` is a local privacy layer for AI tools. It replaces personal data with placeholders before a request
-leaves the machine and restores the originals in the reply. Python package `pii_airlock/`, CLI `pii-airlock`.
+leaves the machine and restores the originals in the reply. Python package `src/pii_airlock/`, CLI `pii-airlock`.
 
 ## Layout
 
 | Path | Role |
 |---|---|
-| `pii_airlock/__init__.py`, `_api.py`, `errors.py` | Python API. Only the names in `__all__` are public (semver): keep that list small |
-| `pii_airlock/engine.py`, `recognizers.py`, `gliner_backend.py`, `offline_email.py` | Detection (Presidio, spaCy, GLiNER, built-in checksum recognizers). Detection never uses the network |
-| `pii_airlock/mapping*.py`, `token_key.py`, `surrogates.py` | Placeholders, mapping storage, encryption |
-| `pii_airlock/payload.py`, `proxy.py` | Gateway and provider adapters (OpenAI, Anthropic, Gemini) |
-| `pii_airlock/hooks/`, `hookinstall.py`, `daemon.py` | Claude Code and Copilot hooks, hook daemon |
-| `pii_airlock/project.py`, `policy.py`, `trust.py`, `config*.py` | Project home `.pii-airlock/`, policy, trust, settings |
-| `pii_airlock/cli/` | CLI: `common.py` (the Typer app, shared helpers), then one module per group of commands |
+| `src/pii_airlock/__init__.py`, `_api.py`, `errors.py` | Python API. Only the names in `__all__` are public (semver): keep that list small |
+| `src/pii_airlock/engine.py`, `recognizers.py`, `gliner_backend.py`, `offline_email.py` | Detection (Presidio, spaCy, GLiNER, built-in checksum recognizers). Detection never uses the network |
+| `src/pii_airlock/mapping*.py`, `token_key.py`, `surrogates.py` | Placeholders, mapping storage, encryption |
+| `src/pii_airlock/payload.py`, `proxy.py` | Gateway and provider adapters (OpenAI, Anthropic, Gemini) |
+| `src/pii_airlock/hooks/`, `hookinstall.py`, `daemon.py` | Claude Code and Copilot hooks, hook daemon |
+| `src/pii_airlock/project.py`, `policy.py`, `trust.py`, `config*.py` | Project home `.pii-airlock/`, policy, trust, settings |
+| `src/pii_airlock/cli/` | CLI: `common.py` (the Typer app, shared helpers), then one module per group of commands |
 | `plugins/pii-airlock/` | Claude Code plugin |
 | `tests/` | Offline tests (Presidio and spaCy are stubbed); `tests/eval/` is the detection quality corpus |
 | `docs/` | VitePress user guide (published at pii-airlock.matinfo.tech) |
@@ -45,8 +45,8 @@ cd docs && npm ci && npm run build   # build the docs site, must pass when docs 
 - **Add a test** for every behaviour change. Detection changes also need a labeled case in `tests/eval/corpus.jsonl`.
 - **Dependencies.** CI installs from the hash-pinned `requirements/*.txt`. After changing a dependency in
   `pyproject.toml`, run `scripts/lock.sh` and commit `requirements/` with it.
-- **Version bumps** touch `pyproject.toml`, `pii_airlock/__init__.py` and `plugins/pii-airlock/.claude-plugin/plugin.json`
-  together (a test checks all three).
+- **Version bumps** touch `pyproject.toml`, `src/pii_airlock/__init__.py` and
+  `plugins/pii-airlock/.claude-plugin/plugin.json` together (a test checks all three).
 - **Types.** `mypy` must pass. Prefer a precise type or a narrowing check to `# type: ignore`.
 - **Docs.** User-facing change means updating `docs/` and the `[Unreleased]` section of `CHANGELOG.md`. Keep the
   README short: it points to the docs site for detail.
@@ -61,8 +61,8 @@ or project layout unless explicitly asked. Planned migrations are tracked in iss
 
 ## Adding a provider adapter
 
-Implement a `PayloadAdapter` in `pii_airlock/payload.py`: `scrub_request` (where user text lives in the request) and
-`restore_response` (where model text lives in the response). Register it and mirror the tests in
+Implement a `PayloadAdapter` in `src/pii_airlock/payload.py`: `scrub_request` (where user text lives in the
+request) and `restore_response` (where model text lives in the response). Register it and mirror the tests in
 `tests/test_payload.py`.
 
 See also [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).

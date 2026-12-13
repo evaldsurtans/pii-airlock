@@ -29,12 +29,12 @@ dependencies = [
     "click>=8.0",
     "pyyaml>=6.0",
     "cryptography>=42",
-    # Custom patterns, with a time limit (pii_airlock/patterns.py); Presidio needs it too.
+    # Custom patterns, with a time limit (src/pii_airlock/patterns.py); Presidio needs it too.
     "regex>=2023.0",
-    # Email domains, checked offline with its bundled list (pii_airlock/offline_email.py);
+    # Email domains, checked offline with its bundled list (src/pii_airlock/offline_email.py);
     # Presidio needs it too.
     "tldextract>=5.3.1",
-    # Model downloads (pii_airlock/models.py); both come with spaCy too.
+    # Model downloads (src/pii_airlock/models.py); both come with spaCy too.
     "packaging>=20",
     "requests>=2.13",
     # The gateway, and PDF / Word reading (files, hooks, gateway attachments). Core, not
@@ -67,7 +67,7 @@ Issues = "https://github.com/matinfo-tech/pii-airlock/issues"
 Changelog = "https://github.com/matinfo-tech/pii-airlock/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
-packages = ["pii_airlock"]
+packages = ["src/pii_airlock"]
 
 [tool.hatch.build.targets.sdist]
 exclude = ["/docs"]
@@ -82,7 +82,7 @@ select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008"]
 
 [tool.mypy]
-files = ["pii_airlock"]
+files = ["src/pii_airlock"]
 python_version = "3.11"
 check_untyped_defs = true
 warn_unused_ignores = true

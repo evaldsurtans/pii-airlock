@@ -29,7 +29,7 @@ def test_the_smoke_kit_passes_on_this_checkout():
         pytest.skip("pii-airlock is not installed here (pip install -e .)")
     if not _installed(MODEL_SETS["shipped"]):  # the kit runs the default settings
         pytest.skip("the default models are not installed")
-    env = {**os.environ, "PYTHONPATH": str(ROOT)}  # this checkout, whatever is installed
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}  # this checkout, whatever is installed
     result = subprocess.run([sys.executable, str(ROOT / "scripts" / "smoke.py"), "--cli", str(cli)],
                             capture_output=True, text=True, encoding="utf-8", env=env,
                             timeout=900, check=False)
