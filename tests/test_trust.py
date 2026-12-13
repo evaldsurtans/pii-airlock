@@ -6,11 +6,11 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from pii_scrub import cli, config, trust
-from pii_scrub.config import load_config
-from pii_scrub.hooks import _common
-from pii_scrub.policy import PolicyError
-from pii_scrub.project import config_path, init_project
+from pii_airlock import cli, config, trust
+from pii_airlock.config import load_config
+from pii_airlock.hooks import _common
+from pii_airlock.policy import PolicyError
+from pii_airlock.project import config_path, init_project
 
 DEFAULT_ALLOW = load_config(cwd="/nonexistent").allow_list  # bundled defaults
 

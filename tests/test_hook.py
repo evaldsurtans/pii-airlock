@@ -6,9 +6,9 @@ import re
 
 import pytest
 
-import pii_scrub.hooks._common as common
-from pii_scrub.config import Config
-from pii_scrub.engine import Detection
+import pii_airlock.hooks._common as common
+from pii_airlock.config import Config
+from pii_airlock.engine import Detection
 from tests.pdfs import PICTURE, pdf, text, utf16
 
 
@@ -76,7 +76,7 @@ def test_pre_tool_use_flags_bash_pii(monkeypatch, capsys):
     ("Bash", "cd docs && pii-airlock restore < answer.txt -o out.txt"),
     ("Bash", "~/.local/bin/pii-airlock detect notes.txt | head"),
     ("Bash", "uvx pii-airlock restore answer.txt"),
-    ("Bash", "python -m pii_scrub.cli detect notes.txt"),
+    ("Bash", "python -m pii_airlock.cli detect notes.txt"),
     ("bash", "pii-airlock 'restore' answer.txt"),
     ("powershell", "pii-airlock.exe detect notes.txt"),
 ])
@@ -352,7 +352,7 @@ def test_pre_tool_use_system_exit_still_decides(monkeypatch, capsys):
 
 
 def _guard(root, text):
-    from pii_scrub.project import config_path, init_project
+    from pii_airlock.project import config_path, init_project
 
     init_project(root)
     config_path(root).write_text(text, encoding="utf-8")
@@ -372,7 +372,7 @@ def test_hooks_apply_policy_of_reported_project(tmp_path, monkeypatch, capsys):
 
 
 def test_hooks_invalid_policy_fails_closed(tmp_path, monkeypatch, capsys):
-    from pii_scrub.trust import trust
+    from pii_airlock.trust import trust
 
     _guard(tmp_path, "allow_list: [unclosed\n")
     trust(tmp_path)  # your own policy: a project you have not trusted has it ignored
@@ -437,7 +437,7 @@ def test_daemon_detection_error_fails_closed(monkeypatch, capsys):
 
 
 def test_regex_fallback_finds_patterns_without_models(monkeypatch, capsys):
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.engine import ScrubEngine
 
     monkeypatch.setattr(common, "ScrubEngine", ScrubEngine)
     monkeypatch.setattr(common, "load_config", lambda **_k: Config(hook_fallback="regex"))
@@ -448,7 +448,7 @@ def test_regex_fallback_finds_patterns_without_models(monkeypatch, capsys):
 
 
 def test_regex_fallback_finds_a_name_next_to_its_own_address(monkeypatch, capsys):
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.engine import ScrubEngine
 
     monkeypatch.setattr(common, "ScrubEngine", ScrubEngine)
     monkeypatch.setattr(common, "load_config", lambda **_k: Config(hook_fallback="regex"))

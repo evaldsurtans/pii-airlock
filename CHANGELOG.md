@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Python package is now named `pii_airlock`, to match the name you install. The
+  `pii-airlock` command, the hooks, the gateway and your settings are unchanged.
+
 ## [1.0.0] - 2026-12-12
 
 The first stable release. Upgrading is recommended: it fixes more cases where personal data or
@@ -430,7 +435,7 @@ then, your installed models stand in. On Python 3.15, reinstall on 3.14 first:
 - `doctor` loads each model and runs it on a sentence, instead of only checking that it
   is importable, and notes models that only live inside the app's environment.
 - URLs, commands and tool or schema definitions in a request are checked like code (the
-  hook's name-shape filter, now `pii_scrub/codenoise.py`), so a URL or "Executes a bash
+  hook's name-shape filter, now `pii_airlock/codenoise.py`), so a URL or "Executes a bash
   command" is no longer tokenized as a person or place by small models.
 - The eval code gate (`CODE` in `thresholds.json`, was `SHELL`) also scores
   `tests/eval/code_snippets.jsonl`.
@@ -479,7 +484,7 @@ then, your installed models stand in. On Python 3.15, reinstall on 3.14 first:
   every provider.
 - Text files sent inline as base64 (`text/*`, JSON, CSV, YAML, SQL) are decoded, cleaned
   and re-encoded.
-- Disguised personal data is now found (`pii_scrub/obfuscation.py`): zero-width
+- Disguised personal data is now found (`pii_airlock/obfuscation.py`): zero-width
   characters, Cyrillic/Greek look-alikes, fullwidth digits and letters, URL / HTML / JSON
   escapes, `[at]` `(dot)` and `at … dot …` e-mails, spaced-out letters, line breaks
   inside an e-mail, and base64 that decodes to PII. Detection runs on a cleaned view and
@@ -767,7 +772,7 @@ then, your installed models stand in. On Python 3.15, reinstall on 3.14 first:
 - **Universal gateway** (`pii-airlock proxy`): a local reverse proxy that scrubs
   PII out of outbound requests and restores it in responses (including SSE
   streams), for any provider. Base-URL shim — no TLS interception.
-- **Payload adapters** (`pii_scrub/payload.py`): provider-agnostic core with
+- **Payload adapters** (`pii_airlock/payload.py`): provider-agnostic core with
   OpenAI-compatible, Anthropic, and Gemini adapters. Adding a provider is one
   small adapter.
 - `StreamRestorer` reassembles placeholder tokens split across stream chunks.

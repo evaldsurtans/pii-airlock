@@ -5,7 +5,7 @@ const repo = 'https://github.com/matinfo-tech/pii-airlock'
 const site = 'https://pii-airlock.matinfo.tech'
 // Single source of truth for the version shown in the nav.
 const version =
-  readFileSync(new URL('../../pii_scrub/__init__.py', import.meta.url), 'utf-8').match(
+  readFileSync(new URL('../../pii_airlock/__init__.py', import.meta.url), 'utf-8').match(
     /__version__\s*=\s*"([^"]+)"/,
   )?.[1] ?? ''
 

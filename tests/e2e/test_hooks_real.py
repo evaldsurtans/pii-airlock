@@ -12,9 +12,9 @@ import json
 
 import pytest
 
-import pii_scrub.hooks._common as common
-from pii_scrub.config import Config
-from pii_scrub.mapping import Mapping
+import pii_airlock.hooks._common as common
+from pii_airlock.config import Config
+from pii_airlock.mapping import Mapping
 from tests.e2e.conftest import CLEAN_PROMPT, COMMAND, OUTPUT, PII, PROMPT
 from tests.pdfs import pdf, text, utf16
 

@@ -4,8 +4,8 @@ import os
 
 import pytest
 
-from pii_scrub.mapping import Mapping
-from pii_scrub.mapping_store import (
+from pii_airlock.mapping import Mapping
+from pii_airlock.mapping_store import (
     FileMappingStore,
     InMemoryMappingStore,
     build_mapping_store,
@@ -57,7 +57,7 @@ def test_build_mapping_store():
 def test_file_store_defaults_to_private_state_dir(tmp_path, monkeypatch):
     import stat
 
-    from pii_scrub.mapping_store import build_mapping_store
+    from pii_airlock.mapping_store import build_mapping_store
 
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.chdir(tmp_path)
@@ -77,7 +77,7 @@ def _filled():
 
 
 def test_file_store_encrypts_at_rest(tmp_path):
-    from pii_scrub.mapping_crypto import MAGIC, mapping_key
+    from pii_airlock.mapping_crypto import MAGIC, mapping_key
 
     store = FileMappingStore(tmp_path, encrypt_key=mapping_key(b"k" * 32))
     key = store.save(_filled())
@@ -87,7 +87,7 @@ def test_file_store_encrypts_at_rest(tmp_path):
 
 
 def test_encrypted_file_rejects_wrong_key(tmp_path):
-    from pii_scrub.mapping_crypto import MappingDecryptError, mapping_key
+    from pii_airlock.mapping_crypto import MappingDecryptError, mapping_key
 
     key = FileMappingStore(tmp_path, encrypt_key=mapping_key(b"a" * 32)).save(_filled())
     with pytest.raises(MappingDecryptError):
@@ -97,7 +97,7 @@ def test_encrypted_file_rejects_wrong_key(tmp_path):
 
 
 def test_encrypted_file_detects_tampering(tmp_path):
-    from pii_scrub.mapping_crypto import MappingDecryptError, mapping_key
+    from pii_airlock.mapping_crypto import MappingDecryptError, mapping_key
 
     store = FileMappingStore(tmp_path, encrypt_key=mapping_key(b"k" * 32))
     key = store.save(_filled())
@@ -110,7 +110,7 @@ def test_encrypted_file_detects_tampering(tmp_path):
 
 
 def test_plain_files_still_load_with_encryption_on(tmp_path):
-    from pii_scrub.mapping_crypto import mapping_key
+    from pii_airlock.mapping_crypto import mapping_key
 
     key = FileMappingStore(tmp_path).save(_filled())  # written before encryption
     store = FileMappingStore(tmp_path, encrypt_key=mapping_key(b"k" * 32))
@@ -118,7 +118,7 @@ def test_plain_files_still_load_with_encryption_on(tmp_path):
 
 
 def test_factory_encrypts_by_default_and_can_opt_out(tmp_path):
-    from pii_scrub.mapping_crypto import is_sealed
+    from pii_airlock.mapping_crypto import is_sealed
 
     for encrypt, sealed in ((True, True), (False, False)):
         store = build_mapping_store("file", root=tmp_path / str(encrypt), encrypt=encrypt)

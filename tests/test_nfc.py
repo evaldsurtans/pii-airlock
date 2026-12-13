@@ -4,7 +4,7 @@ import unicodedata
 
 import pytest
 
-from pii_scrub import nfc
+from pii_airlock import nfc
 
 
 def test_composed_text_costs_nothing():

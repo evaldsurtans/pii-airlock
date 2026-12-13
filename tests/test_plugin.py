@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from pii_scrub import __version__
-from pii_scrub.hookinstall import HOOK_SPECS
+from pii_airlock import __version__
+from pii_airlock.hookinstall import HOOK_SPECS
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins" / "pii-airlock"

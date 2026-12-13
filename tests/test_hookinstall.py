@@ -2,7 +2,7 @@
 
 import json
 
-import pii_scrub.hookinstall as hi
+import pii_airlock.hookinstall as hi
 
 
 def _patch_paths(monkeypatch, tmp_path):

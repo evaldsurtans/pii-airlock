@@ -31,7 +31,7 @@
 {"id": "clean-31", "text": "docker build -t myapp:latest .", "pii": []}
 {"id": "clean-32", "text": "ssh deploy@staging \"systemctl restart nginx\"", "pii": []}
 {"id": "clean-33", "text": "git diff HEAD~1 -- src/components/Header.vue", "pii": []}
-{"id": "clean-34", "text": "ruff check pii_scrub tests", "pii": []}
+{"id": "clean-34", "text": "ruff check pii_airlock tests", "pii": []}
 {"id": "clean-35", "text": "uv run pytest", "pii": []}
 {"id": "clean-36", "text": "brew install ripgrep", "pii": []}
 {"id": "clean-37", "text": "tail -f /var/log/nginx/access.log", "pii": []}

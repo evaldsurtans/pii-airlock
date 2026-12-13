@@ -3,10 +3,10 @@
 import json
 import re
 
-from pii_scrub import surrogates as fakes
-from pii_scrub.mapping import Mapping
-from pii_scrub.payload import StreamRestorer, json_escaped
-from pii_scrub.recognizers import detect_builtin, detect_fallback
+from pii_airlock import surrogates as fakes
+from pii_airlock.mapping import Mapping
+from pii_airlock.payload import StreamRestorer, json_escaped
+from pii_airlock.recognizers import detect_builtin, detect_fallback
 
 KEY = b"k" * 32
 

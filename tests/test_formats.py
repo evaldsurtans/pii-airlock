@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from pii_scrub.formats import get_handler_class
-from pii_scrub.formats.csv_json import CsvHandler, JsonHandler
-from pii_scrub.formats.text import TextHandler
+from pii_airlock.formats import get_handler_class
+from pii_airlock.formats.csv_json import CsvHandler, JsonHandler
+from pii_airlock.formats.text import TextHandler
 
 
 def fake_scrub(s: str) -> str:
@@ -76,7 +76,7 @@ def test_json_handler_keeps_an_escaped_file_escaped():
 
 
 def test_json_handler_refuses_a_broken_file_without_quoting_it():
-    from pii_scrub.formats import Unreadable
+    from pii_airlock.formats import Unreadable
 
     with pytest.raises(Unreadable) as err:
         JsonHandler('{"name": "Jean Dupont", "x": ').scrub(fake_scrub)
@@ -102,7 +102,7 @@ def test_docx_handler_covers_headers_tables_hyperlinks_and_metadata():
     import pytest
 
     docx = pytest.importorskip("docx")
-    from pii_scrub.formats.docx import DocxHandler
+    from pii_airlock.formats.docx import DocxHandler
 
     doc = docx.Document()
     para = doc.add_paragraph("Dear ")
@@ -126,8 +126,8 @@ def test_docx_handler_covers_headers_tables_hyperlinks_and_metadata():
 
 
 def test_csv_pii_columns_tokenized_by_header():
-    from pii_scrub.formats.csv_json import column_entity
-    from pii_scrub.mapping import Mapping
+    from pii_airlock.formats.csv_json import column_entity
+    from pii_airlock.mapping import Mapping
 
     assert column_entity("Prénom") == "PERSON"
     assert column_entity("work_email") == "EMAIL_ADDRESS"
@@ -205,7 +205,7 @@ def test_docx_blob_parts_authors_and_link_targets_are_scrubbed():
     import io
     import zipfile
 
-    from pii_scrub.formats.docx import DocxHandler
+    from pii_airlock.formats.docx import DocxHandler
 
     def scrub(text):
         for real, fake in (("Jean Dupont", "[P1]"), ("jean@acme.fr", "[E1]")):
@@ -270,7 +270,7 @@ def test_docx_scrubs_every_part_and_attribute_that_holds_text():
     import pytest
 
     docx = pytest.importorskip("docx")
-    from pii_scrub.formats.docx import DocxHandler
+    from pii_airlock.formats.docx import DocxHandler
 
     found = {"Jean Dupont": "[P1]", "jean@acme.fr": "[E1]", "Microsoft": "[O1]"}
 
@@ -366,7 +366,7 @@ def _entries(raw: bytes) -> dict[str, bytes]:
 
 
 def test_docx_cleans_embedded_word_files_and_reports_what_it_cannot_read():
-    from pii_scrub.formats.docx import DocxHandler
+    from pii_airlock.formats.docx import DocxHandler
 
     sheet = _embedding("Sheet1.xlsx", b"PK\x03\x04 a spreadsheet", _XLSX_TYPE)
     inner = _with_body("Salary of Jean Dupont", sheet)
@@ -393,7 +393,7 @@ def test_docx_cleans_embedded_word_files_and_reports_what_it_cannot_read():
 
 
 def test_docx_does_not_open_an_embedded_word_file_past_the_limits(monkeypatch):
-    from pii_scrub.formats import docx as handler_module
+    from pii_airlock.formats import docx as handler_module
 
     raw = _with_body("Report", _embedding("Doc1.docx", _with_body("Jean Dupont"), _DOCX_TYPE))
     for limit in ("_MAX_DEPTH", "_MAX_UNPACKED"):
@@ -409,7 +409,7 @@ def test_docx_does_not_open_an_embedded_word_file_past_the_limits(monkeypatch):
 
 
 def test_a_block_inside_an_embedded_word_file_is_not_swallowed():
-    from pii_scrub.formats.docx import DocxHandler
+    from pii_airlock.formats.docx import DocxHandler
 
     class Blocked(Exception):
         pass

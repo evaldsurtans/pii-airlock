@@ -14,9 +14,9 @@ import pytest
 
 pytest.importorskip("starlette")
 
-from pii_scrub import binary  # noqa: E402
-from pii_scrub.config import Config  # noqa: E402
-from pii_scrub.payload import binary_parts, get_adapter  # noqa: E402
+from pii_airlock import binary  # noqa: E402
+from pii_airlock.config import Config  # noqa: E402
+from pii_airlock.payload import binary_parts, get_adapter  # noqa: E402
 from tests.pdfs import PICTURE, pdf, text  # noqa: E402
 
 
@@ -169,7 +169,7 @@ class _Engine:
         pass
 
     def detect(self, text):
-        from pii_scrub.engine import Detection
+        from pii_airlock.engine import Detection
 
         return [Detection("EMAIL_ADDRESS", m.start(), m.end(), 1.0)
                 for m in EMAIL.finditer(text)]
@@ -178,7 +178,7 @@ class _Engine:
 def _gateway(mode: str):
     from starlette.testclient import TestClient
 
-    from pii_scrub.proxy import build_app
+    from pii_airlock.proxy import build_app
 
     sent = []
 

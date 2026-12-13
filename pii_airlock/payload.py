@@ -1,6 +1,6 @@
 """Provider-agnostic payload scrubbing.
 
-The :class:`~pii_scrub.engine.ScrubEngine` and :class:`~pii_scrub.mapping.Mapping`
+The :class:`~pii_airlock.engine.ScrubEngine` and :class:`~pii_airlock.mapping.Mapping`
 are provider-agnostic. The *only* provider-specific knowledge is **where the
 user text lives in a request body, and where the model text lives in a response
 body**. That knowledge is captured here as a :class:`PayloadAdapter`.

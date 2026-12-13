@@ -16,8 +16,8 @@ pytest.importorskip("starlette")
 
 import httpx  # noqa: E402
 
-from pii_scrub.mapping import Mapping  # noqa: E402
-from pii_scrub.proxy import build_app  # noqa: E402
+from pii_airlock.mapping import Mapping  # noqa: E402
+from pii_airlock.proxy import build_app  # noqa: E402
 
 
 class FakeEngine:
@@ -27,7 +27,7 @@ class FakeEngine:
         self.collected: list[str] = []
 
     def scrub_all(self, run, mapping, texts=None):
-        from pii_scrub.engine import collect_texts
+        from pii_airlock.engine import collect_texts
 
         self.collected.extend(collect_texts(run))
         return run(lambda t: self.scrub(t, mapping))
@@ -297,7 +297,7 @@ def test_the_mapping_is_deleted_when_restoring_the_reply_fails():
 
 
 def _app_cfg(handler, **config):
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     transport = httpx.MockTransport(handler)
     return build_app(Config(**config), engine=FakeEngine(),
@@ -525,7 +525,7 @@ def test_sequential_token_style_still_available():
 
 
 def test_bad_token_settings_fail_at_startup():
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     with pytest.raises(ValueError, match="token_rotation"):
         build_app(Config(token_rotation="hourly"), engine=FakeEngine(),
@@ -533,7 +533,7 @@ def test_bad_token_settings_fail_at_startup():
 
 
 def test_blocked_entity_is_refused_without_echoing_the_value():
-    from pii_scrub.engine import PolicyBlocked
+    from pii_airlock.engine import PolicyBlocked
 
     class BlockingEngine(FakeEngine):
         def scrub_all(self, run, mapping, texts=None):

@@ -1,6 +1,6 @@
 """Entity types that are off unless asked for."""
 
-from pii_scrub.config import _DEFAULT_FILE, Config, _read_yaml
+from pii_airlock.config import _DEFAULT_FILE, Config, _read_yaml
 
 
 def test_uuid_is_off_by_default_and_can_be_turned_back_on():

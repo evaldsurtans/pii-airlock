@@ -2,12 +2,12 @@
 
 import pytest
 
-from pii_scrub import config as config_mod
-from pii_scrub import policy, trust
-from pii_scrub.config import Config, load_config
-from pii_scrub.engine import Detection, ScrubEngine
-from pii_scrub.mapping import Mapping
-from pii_scrub.project import config_path, init_project
+from pii_airlock import config as config_mod
+from pii_airlock import policy, trust
+from pii_airlock.config import Config, load_config
+from pii_airlock.engine import Detection, ScrubEngine
+from pii_airlock.mapping import Mapping
+from pii_airlock.project import config_path, init_project
 
 
 def test_template_is_commented_and_empty(tmp_path):

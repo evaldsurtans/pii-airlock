@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from pii_scrub import daemon
-from pii_scrub.engine import Detection
+from pii_airlock import daemon
+from pii_airlock.engine import Detection
 
 posix_only = pytest.mark.skipif(os.name != "posix", reason="file modes are POSIX")
 

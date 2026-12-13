@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import pii_scrub.hookinstall as hookinstall
-from pii_scrub.hooks import _common
+import pii_airlock.hookinstall as hookinstall
+from pii_airlock.hooks import _common
 
 
 def _run(monkeypatch, capsys, event, found=("EMAIL_ADDRESS",)):
@@ -164,7 +164,7 @@ def test_install_copilot_user_scope_honours_copilot_home(tmp_path, monkeypatch):
 def test_cli_target_copilot(tmp_path, monkeypatch, scope):
     from typer.testing import CliRunner
 
-    import pii_scrub.cli as cli
+    import pii_airlock.cli as cli
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("COPILOT_HOME", str(tmp_path / "cp"))

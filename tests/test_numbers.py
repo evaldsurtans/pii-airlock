@@ -2,7 +2,7 @@
 
 import re
 
-from pii_scrub.numbers import scrub_numbers
+from pii_airlock.numbers import scrub_numbers
 
 
 def fake_scrub(text: str) -> str:

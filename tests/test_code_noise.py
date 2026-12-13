@@ -7,10 +7,10 @@ import json
 
 import pytest
 
-from pii_scrub import codenoise
-from pii_scrub.config import Config
-from pii_scrub.engine import Detection
-from pii_scrub.hooks import _common as common
+from pii_airlock import codenoise
+from pii_airlock.config import Config
+from pii_airlock.engine import Detection
+from pii_airlock.hooks import _common as common
 
 
 def _span(text: str, value: str) -> tuple[int, int]:

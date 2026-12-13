@@ -215,7 +215,7 @@ def spawn(cwd: str | None = None) -> None:
     """
     directory = runtime_dir()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    cmd = [sys.executable, "-m", "pii_scrub.daemon"]
+    cmd = [sys.executable, "-m", "pii_airlock.daemon"]
     if cwd:
         cmd += ["--cwd", cwd]
     detach: dict = (
@@ -427,7 +427,7 @@ def _preload(server: _Core, config: Config) -> None:
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(prog="python -m pii_scrub.daemon")
+    parser = argparse.ArgumentParser(prog="python -m pii_airlock.daemon")
     parser.add_argument("--cwd", help="project whose config picks the models to preload")
     return serve(parser.parse_args(argv).cwd)
 

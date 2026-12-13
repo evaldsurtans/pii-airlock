@@ -52,9 +52,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pii_scrub import models as model_store
-from pii_scrub.config import _DEFAULT_FILE, Config, _read_yaml
-from pii_scrub.engine import Detection, ScrubEngine, _dedupe_overlaps
+from pii_airlock import models as model_store
+from pii_airlock.config import _DEFAULT_FILE, Config, _read_yaml
+from pii_airlock.engine import Detection, ScrubEngine, _dedupe_overlaps
 
 HERE = Path(__file__).parent
 CORPUS = HERE / "corpus.jsonl"
@@ -217,7 +217,7 @@ class CodeReport:
 def evaluate_code(cases: list[dict], models: dict[str, str],
                    backend: str = "spacy") -> CodeReport:
     """Score code-like inputs as the pre-tool-use hook does (see _drop_code_noise)."""
-    from pii_scrub.hooks._common import _drop_code_noise
+    from pii_airlock.hooks._common import _drop_code_noise
 
     if backend == "spacy":
         models = available_models(models)

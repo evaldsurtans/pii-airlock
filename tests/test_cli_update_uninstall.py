@@ -10,9 +10,9 @@ import pytest
 from click import unstyle
 from typer.testing import CliRunner
 
-import pii_scrub.cli as cli
-from pii_scrub import __version__, config, daemon, hookinstall, install_info, mapping_crypto
-from pii_scrub.cli import install
+import pii_airlock.cli as cli
+from pii_airlock import __version__, config, daemon, hookinstall, install_info, mapping_crypto
+from pii_airlock.cli import install
 
 runner = CliRunner()
 
@@ -113,7 +113,7 @@ def test_uninstall_removes_hooks_and_keeps_data(tmp_path, monkeypatch):
 
 
 def test_uninstall_purge_deletes_only_pii_airlock_folders(tmp_path, monkeypatch):
-    from pii_scrub.mapping_store import default_state_dir
+    from pii_airlock.mapping_store import default_state_dir
 
     models = _install_everything(tmp_path, monkeypatch)
     result, out = _run("uninstall", "--purge", "--yes")

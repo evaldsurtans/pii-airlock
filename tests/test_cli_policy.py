@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typer.testing import CliRunner
 
-from pii_scrub import config as config_mod
-from pii_scrub.cli import app
-from pii_scrub.config import load_config
-from pii_scrub.project import config_path
+from pii_airlock import config as config_mod
+from pii_airlock.cli import app
+from pii_airlock.config import load_config
+from pii_airlock.project import config_path
 
 runner = CliRunner()
 
