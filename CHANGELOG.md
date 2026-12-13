@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-13
+
+Documentation only: no change to the code, the command or detection. `pii-airlock-core` gets its
+own page on PyPI, about the library.
+
 ### Changed
 
 - `pii-airlock-core` has its own PyPI page, about the library; it showed the command's README.
@@ -848,7 +853,8 @@ then, your installed models stand in. On Python 3.15, reinstall on 3.14 first:
   `install-hook`.
 - Config override chain: bundled defaults → user → project → CLI flags.
 
-[Unreleased]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/matinfo-tech/pii-airlock/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/matinfo-tech/pii-airlock/compare/v0.10.0...v1.0.0
 [0.10.0]: https://github.com/matinfo-tech/pii-airlock/compare/v0.9.2...v0.10.0
