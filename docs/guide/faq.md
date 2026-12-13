@@ -40,6 +40,17 @@ See [What it detects](/reference/detected-types).
 
 Yes. See [Safety and limits](/guide/safety).
 
+## Can I call it from my own code?
+
+From Python, yes: `pip install pii-airlock-core`, then `from pii_airlock import anonymize, restore`. See
+[Use it from Python](/use/python-library). From another language, run your requests through the
+[gateway](/use/gateway), or call `pii-airlock scrub` and `pii-airlock restore` ([Clean a file or some text](/use/files-and-text)).
+
+## pii-airlock or pii-airlock-core?
+
+`pii-airlock` is the command, for you and your AI tools. `pii-airlock-core` is the library, for your Python code.
+See [For you, or for your code](/#for-you-or-for-your-code).
+
 ## Can I run it for my team on a server?
 
 It is designed for one person's computer and binds to `127.0.0.1` by default. Exposing it more widely is your responsibility.

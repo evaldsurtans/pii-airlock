@@ -74,6 +74,7 @@ export default defineConfig({
           { text: 'Install', link: '/guide/install' },
           { text: 'Quick start (5 minutes)', link: '/guide/quick-start' },
           { text: 'Quick start: the gateway', link: '/guide/quick-start-gateway' },
+          { text: 'Use it from Python (library)', link: '/use/python-library' },
           { text: 'Check that it works', link: '/guide/check-it-works' },
         ],
       },
@@ -94,7 +95,6 @@ export default defineConfig({
           { text: 'Claude Code', link: '/use/claude-code' },
           { text: 'GitHub Copilot', link: '/use/copilot' },
           { text: 'Other AI apps and SDKs', link: '/use/gateway' },
-          { text: 'Use it from Python', link: '/use/python-library' },
         ],
       },
       {

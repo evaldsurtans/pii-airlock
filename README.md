@@ -9,7 +9,8 @@
 A local privacy layer for AI tools: swaps personal data for placeholders before requests leave your machine, then restores the originals in the reply.
 
 [![CI](https://github.com/matinfo-tech/pii-airlock/actions/workflows/ci.yml/badge.svg)](https://github.com/matinfo-tech/pii-airlock/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/pii-airlock.svg)](https://pypi.org/project/pii-airlock/)
+[![PyPI](https://img.shields.io/pypi/v/pii-airlock.svg?label=pii-airlock)](https://pypi.org/project/pii-airlock/)
+[![PyPI](https://img.shields.io/pypi/v/pii-airlock-core.svg?label=pii-airlock-core)](https://pypi.org/project/pii-airlock-core/)
 ![Python](https://img.shields.io/badge/python-3.11%E2%80%933.14-blue.svg)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
@@ -28,6 +29,9 @@ John Smith (john@acme.com) → <PERSON_482913> (<EMAIL_ADDRESS_093117>)
 ```
 
 Detection runs 100% on your machine (macOS, Linux, Windows · Python 3.11 to 3.14), built on [Microsoft Presidio](https://microsoft.github.io/presidio/).
+
+Two packages: **`pii-airlock`**, the command, for you and your AI tools (the quickstart below), and
+**`pii-airlock-core`**, the library, for your own Python code ([From Python](#from-python)).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/matinfo-tech/pii-airlock/main/docs/public/demo.gif"
@@ -103,7 +107,13 @@ Works on files too (text, CSV, JSON, Word, PDF): **[Clean a file or text](https:
 
 ### From Python
 
-The library alone, without the command: `pip install pii-airlock-core`.
+The library, `pii-airlock-core`, in your project's environment: no command, no gateway, fewer packages.
+
+```bash
+pip install pii-airlock-core
+python -m spacy download en_core_web_md     # the default models: English and French
+python -m spacy download fr_core_news_md
+```
 
 ```python
 from pii_airlock import anonymize, restore
@@ -113,7 +123,7 @@ result = anonymize("Contact Jean Dupont at jean@acme.fr")
 print(restore(reply, result.mapping))      # reply: your model's answer
 ```
 
-Settings, conversations, threads and errors: **[Use it from Python](https://pii-airlock.matinfo.tech/use/python-library)**.
+Settings, conversations, threads, errors and the API reference: **[Use it from Python](https://pii-airlock.matinfo.tech/use/python-library)**.
 
 ## Limits & safety — read this
 

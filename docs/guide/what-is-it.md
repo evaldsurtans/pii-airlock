@@ -25,6 +25,7 @@ You can read more in [Placeholders explained](/customize/placeholders).
 - Asking an AI to draft or summarise something that mentions real people.
 - Letting a coding assistant work in a project that contains customer data.
 - Cleaning a file (text, CSV, JSON, Word, PDF) before you share it.
+- Cleaning text in your own program (a batch job, a data pipeline, a notebook) before it goes to a model.
 
 ## What it is not
 
@@ -33,11 +34,15 @@ You can read more in [Placeholders explained](/customize/placeholders).
 - **Not a cloud service.** Nothing is uploaded to pii-airlock's authors. Detection runs on your machine.
 - **Not an AI itself.** It does not answer questions. It only protects what you send to the AI you already use.
 
-## Two ways to use it
+## Ways to use it
 
-There are two modes: **hooks** (checkpoints inside Claude Code and Copilot that stop you before personal data
-is sent) and the **gateway** (a local address any other AI app talks to, with automatic swap and restore).
-[Pick your setup](/use/pick-your-setup) tells you which one fits your tool.
+The `pii-airlock` command has two modes: **hooks** (checkpoints inside Claude Code and Copilot that stop you
+before personal data is sent) and the **gateway** (a local address any other AI app talks to, with automatic
+swap and restore). [Pick your setup](/use/pick-your-setup) tells you which one fits your tool.
+
+If you write Python, there is also a **library**, `pii-airlock-core`: your code calls `anonymize` and `restore`
+itself, with no command and no gateway. See [Use it from Python](/use/python-library), and
+[For you, or for your code](/#for-you-or-for-your-code) for the two packages side by side.
 
 ## The project folder: `.pii-airlock/`
 
