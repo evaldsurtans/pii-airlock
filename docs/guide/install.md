@@ -1,5 +1,9 @@
 # Install
 
+This page installs the `pii-airlock` command, for you and your AI tools. To call pii-airlock from your own Python
+code instead, install the library in that code's environment: `pip install pii-airlock-core`, then see
+[Use it from Python](/use/python-library). [For you, or for your code](/#for-you-or-for-your-code) compares the two.
+
 The recommended way is **pipx**, which gives pii-airlock its own private environment on any system.
 Other methods (Homebrew, pip, the Claude Code plugin, development builds):
 [Install, advanced](/reference/install-advanced).
@@ -47,12 +51,6 @@ One command on every system. uv downloads Python 3.14 if you do not have it:
 
 Then set up your project with `pii-airlock init`. This installs everything: the command-line tools, the hooks, the
 gateway, and Word and PDF support.
-
-::: tip From your own Python code
-To `import pii_airlock` in a program, install the library alone in that program's environment instead:
-`pip install pii-airlock-core`. It has no command, gateway, or Word and PDF reading, so it installs fewer packages.
-See [Use it from Python](/use/python-library).
-:::
 
 ::: warning Why Python 3.14 on macOS and Windows
 Homebrew's default Python, and the newest one on python.org, is now 3.15. spaCy, which pii-airlock uses to spot

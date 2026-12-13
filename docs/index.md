@@ -18,6 +18,9 @@ hero:
       text: I want to clean a file
       link: /use/files-and-text
     - theme: alt
+      text: I write Python code
+      link: /use/python-library
+    - theme: alt
       text: What is it?
       link: /guide/what-is-it
 features:
@@ -74,3 +77,26 @@ You read:             Dear John Smith, regarding the invoice…
 Read [What is pii-airlock?](/guide/what-is-it), then [pick your setup](/use/pick-your-setup) and follow its
 quick start. You do not need to know Python. You do need to be comfortable pasting a few commands into a terminal.
 :::
+
+## For you, or for your code
+
+pii-airlock comes as two packages. Both find personal data the same way; they differ in who uses them.
+
+| | **pii-airlock**: the command | **pii-airlock-core**: the library |
+|---|---|---|
+| **For** | You, with your AI tools | Your own Python code |
+| **Gives** | The `pii-airlock` command: hooks for Claude Code and Copilot, the gateway, files and text by hand | `from pii_airlock import anonymize, restore`, nothing else |
+| **Install** | `pipx install pii-airlock` or `brew install matinfo-tech/tap/pii-airlock` | `pip install pii-airlock-core`, in your project's environment |
+| **Start with** | [Pick your setup](/use/pick-your-setup) | [Use it from Python](/use/python-library) |
+
+```python
+from pii_airlock import anonymize, restore
+
+result = anonymize("Call Jean Dupont on 06 12 34 56 78")
+print(result.text)                           # Call <PERSON_1> on <PHONE_NUMBER_1>
+print(restore(reply, result.mapping))        # reply: your model's answer, with the real values back
+```
+
+You can have both: the command for yourself, installed with pipx or Homebrew, and the library in each project
+that imports it. pipx and Homebrew keep the command in its own environment, which your code cannot import from.
+The two share the language models the command downloads.

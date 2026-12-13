@@ -22,6 +22,7 @@ Two distributions, one version: `pii-airlock-core` (the root `pyproject.toml`, t
 | `src/pii_airlock/project.py`, `policy.py`, `trust.py`, `config*.py` | Project home `.pii-airlock/`, policy, trust, settings |
 | `src/pii_airlock/cli/` | CLI: `common.py` (the Typer app, shared helpers), then one module per group of commands |
 | `app/` | The `pii-airlock` distribution: `pyproject.toml`, and copies of `README.md` and `LICENSE` |
+| `src/README.md` | The PyPI page of `pii-airlock-core` (the library); `README.md` is about the command |
 | `plugins/pii-airlock/` | Claude Code plugin |
 | `tests/` | Offline tests (Presidio and spaCy are stubbed); `tests/eval/` is the detection quality corpus |
 | `docs/` | VitePress user guide (published at pii-airlock.matinfo.tech) |

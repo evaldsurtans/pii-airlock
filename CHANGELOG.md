@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `pii-airlock-core` has its own PyPI page, about the library; it showed the command's README.
+- Docs: the home page compares the two packages (the command for you, the library for your code),
+  and What is pii-airlock?, Install, the FAQ and the README say which one to install. Use it from
+  Python moves to Start here and gains model pinning, other languages, GLiNER, loading the models
+  at start-up, an example with a model's SDK and an API reference.
+
 ## [1.1.0] - 2026-12-13
 
 pii-airlock can now be used as a Python library: `from pii_airlock import anonymize, restore`,

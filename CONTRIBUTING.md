@@ -20,7 +20,8 @@ library and what detection needs, with an `all` extra for the rest (command line
 mappings). `app/` is `pii-airlock`: no code, it depends on `pii-airlock-core[all]` at the same version and adds the
 `pii-airlock` command. A package only the command needs goes in the `all` extra, imported inside the function that
 uses it, with a clear message when it is missing (`errors.MissingDependency`). `app/README.md` and `app/LICENSE`
-are copies of the root files (a test checks).
+are copies of the root files (a test checks). `src/README.md` is the library's own PyPI page: keep its
+example working and its links absolute.
 
 ## Before you open a PR
 

@@ -8,6 +8,7 @@ The simple path is on [Install](/guide/install). This page covers the other meth
 | **Homebrew** | You are on macOS or Linux and prefer `brew` | Possible, but reset on each upgrade |
 | **pip** | You manage your own Python environments | `pip install` |
 | **Claude Code plugin** | You only use Claude Code | Needs the program installed first |
+| **Library only** (`pii-airlock-core`) | Your Python code imports it; you do not need the command | `pip install 'pii-airlock-core[gliner]'` |
 
 ## Homebrew (macOS and Linux)
 
@@ -57,6 +58,19 @@ pip install pii-airlock
 ```
 
 You must activate that environment every time before using `pii-airlock`.
+
+## Library only
+
+For your own Python code, install `pii-airlock-core` in that code's environment. It is the same `pii_airlock`
+package as in `pii-airlock`, without the command and the packages only the command needs (the gateway, Word and
+PDF reading, encrypted mapping files), so it installs fewer packages and needs no compiler on an Intel Mac.
+
+```bash
+pip install pii-airlock-core
+```
+
+`pii-airlock` installs `pii-airlock-core` too, with its `all` extra, at exactly the same version. Models,
+settings and examples: [Use it from Python](/use/python-library).
 
 ## Claude Code plugin
 
