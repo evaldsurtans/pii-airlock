@@ -42,7 +42,7 @@ exclude_entities:
 allow_list:
   - pii-airlock
   - PII
-  - pii_scrub
+  - pii_airlock
   - Airlock
   - Presidio
   - spaCy

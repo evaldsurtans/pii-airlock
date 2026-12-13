@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from pii_scrub import tables
-from pii_scrub.config import Config
-from pii_scrub.engine import ScrubEngine
-from pii_scrub.mapping import Mapping
+from pii_airlock import tables
+from pii_airlock.config import Config
+from pii_airlock.engine import ScrubEngine
+from pii_airlock.mapping import Mapping
 
 FR_CSV = ("Nom,Prénom,Ville,Téléphone\n"
           "Martin,Paul,Lyon,06 12 34 56 78\n"

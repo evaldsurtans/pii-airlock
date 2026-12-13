@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from pii_scrub import install_info
+from pii_airlock import install_info
 
 
 def test_homebrew_is_recognised_from_the_cellar(tmp_path):

@@ -6,9 +6,9 @@ import time
 
 import pytest
 
-from pii_scrub import patterns
-from pii_scrub.config import Config
-from pii_scrub.engine import ScrubEngine
+from pii_airlock import patterns
+from pii_airlock.config import Config
+from pii_airlock.engine import ScrubEngine
 
 SLOW = {"entity": "TRAP", "regex": "(a|aa)+$"}  # exponential even for the regex engine
 TEXT = "a" * 40 + "!"

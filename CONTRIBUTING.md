@@ -46,7 +46,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
 ``` CI runs them on Linux (Python 3.11–3.14) and on macOS + Windows.
 
-- Releases: bump the version in `pyproject.toml`, `pii_scrub/__init__.py` **and**
+- Releases: bump the version in `pyproject.toml`, `pii_airlock/__init__.py` **and**
   `plugins/pii-airlock/.claude-plugin/plugin.json` (a test checks all three).
 - Before a release, install from `main` on a clean macOS, Linux and Windows machine
   (`pipx install git+https://github.com/matinfo-tech/pii-airlock@main`), follow the quick
@@ -79,7 +79,7 @@ python3 -m venv .venv
   [Add a language](https://pii-airlock.matinfo.tech/customize/languages) in the
   user guide. A docs PR listing a working `{lang: model}` pair is useful.
 - **Add a provider adapter.** Implement a `PayloadAdapter` in
-  `pii_scrub/payload.py`. Requests need no code: every string is scrubbed except
+  `pii_airlock/payload.py`. Requests need no code: every string is scrubbed except
   the protocol fields in `STRUCTURAL_KEYS`. If the provider sends tool arguments or
   results as JSON objects, say where in `_TOOL_DATA_KEYS`: no key is protocol inside
   them. Write where model text lives in responses and streams (`restore_response`,

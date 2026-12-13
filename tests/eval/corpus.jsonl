@@ -136,3 +136,4 @@
 {"id": "en-name-rare-letter", "lang": "en", "text": "Please call Ms Ayşe Yılmaz back about the invoice.", "pii": [["PERSON", "Ayşe Yılmaz"]]}
 {"id": "fr-csv-nom-surnames-alone", "lang": "fr", "text": "id,Nom,Statut\n1,Moreau,actif\n2,Lefort,inactif\n3,Girard,actif", "pii": [["PERSON", "Moreau"], ["PERSON", "Lefort"], ["PERSON", "Girard"]]}
 {"id": "en-csv-name-surnames-alone", "lang": "en", "text": "id,Name,Status\n1,Fontaine,active\n2,Chevalier,left\n3,Mercier,active", "pii": [["PERSON", "Fontaine"], ["PERSON", "Chevalier"], ["PERSON", "Mercier"]]}
+{"id": "en-package-name-allowed", "lang": "en", "text": "Sarah Johnson asked why from pii_airlock import config fails after the upgrade.", "pii": [["PERSON", "Sarah Johnson"]]}

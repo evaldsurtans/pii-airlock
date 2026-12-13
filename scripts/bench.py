@@ -157,9 +157,9 @@ def hook_runs(env: dict[str, str], project: Path, runs: dict[str, int]) -> dict:
 
 
 def child_engine(runs: dict[str, int], profiled: tuple[str, ...]) -> dict:
-    from pii_scrub.config import load_config
-    from pii_scrub.engine import ScrubEngine
-    from pii_scrub.hooks._common import _chunks
+    from pii_airlock.config import load_config
+    from pii_airlock.engine import ScrubEngine
+    from pii_airlock.hooks._common import _chunks
 
     start = time.perf_counter()
     engine = ScrubEngine(load_config())
@@ -202,7 +202,7 @@ def profile_rows(profiler: cProfile.Profile) -> dict:
     for key, sort_index in (("own", 2), ("cumulative", 3)):
         ranked = sorted(entries, key=lambda item: item[1][sort_index], reverse=True)
         for (path, line, name), values in ranked:
-            if key == "cumulative" and "pii_scrub" not in path:
+            if key == "cumulative" and "pii_airlock" not in path:
                 continue
             where = f"{Path(path).parent.name}/{Path(path).name}:{line}" if line else path
             rows[key].append([f"{name} ({where})", values[sort_index] * 1000])
@@ -216,9 +216,9 @@ def child_gateway(turns: int) -> dict:
 
     import httpx
 
-    from pii_scrub.config import load_config
-    from pii_scrub.engine import ScrubEngine
-    from pii_scrub.proxy import build_app
+    from pii_airlock.config import load_config
+    from pii_airlock.engine import ScrubEngine
+    from pii_airlock.proxy import build_app
 
     texts = [json.loads(line)["text"]
              for line in (ROOT / CORPORA[0]).read_text(encoding="utf-8").splitlines() if line]
@@ -273,7 +273,7 @@ def run_child(mode: str, env: dict[str, str], args: list[str]) -> tuple[dict, fl
 
 def daemon_call(env: dict[str, str], op: str) -> dict | None:
     """Ping or stop the daemon of the isolated home, from a child with that environment."""
-    code = ("import json; from pii_scrub import daemon; "
+    code = ("import json; from pii_airlock import daemon; "
             f"print(json.dumps(daemon.wait_until_up(120) if {op!r} == 'ping' "
             f"else daemon.call({{'op': 'stop'}})))")
     out = subprocess.run([sys.executable, "-c", code], env=env, cwd=str(ROOT),
@@ -289,7 +289,7 @@ def rss_mb(pid: int) -> float:
 
 def daemon_runs(env: dict[str, str], project: Path, runs: dict[str, int]) -> tuple[dict, float]:
     subprocess.run([sys.executable, "-c",
-                    f"from pii_scrub import daemon; daemon.spawn({str(project)!r})"],
+                    f"from pii_airlock import daemon; daemon.spawn({str(project)!r})"],
                    env=env, cwd=str(ROOT), check=True)
     try:
         reply = daemon_call(env, "ping")
@@ -310,7 +310,7 @@ def cli_runs(env: dict[str, str], count: int) -> dict:
     for flag in ("--version", "--help"):
         times = [run_measured([CLI, flag], env)[0] * 1000 for _ in range(count)]
         results[flag] = summary(times)
-    code = ("import sys, pii_scrub.cli; "
+    code = ("import sys, pii_airlock.cli; "
             "print(sorted(m for m in ('spacy', 'presidio_analyzer', 'torch') if m in sys.modules))")
     results["heavy_imports"] = subprocess.run(
         [sys.executable, "-c", code], env=env, cwd=str(ROOT), capture_output=True,
@@ -374,7 +374,7 @@ def report(data: dict) -> str:
             "",
             *[f"- {name}: {ms:.0f} ms" for name, ms in profile["own"]],
             "",
-            "Cumulative time, pii_scrub functions:",
+            "Cumulative time, pii_airlock functions:",
             "",
             *[f"- {name}: {ms:.0f} ms" for name, ms in profile["cumulative"]],
             "",
@@ -413,14 +413,14 @@ def main() -> None:
         env = isolated_env(home)
         project = home / "project"
         project.mkdir()
-        init = f"from pii_scrub.project import init_project; init_project({str(project)!r})"
+        init = f"from pii_airlock.project import init_project; init_project({str(project)!r})"
         subprocess.run([sys.executable, "-c", init], env=env, cwd=str(ROOT), check=True)
         data: dict = {
             "machine": " ".join(os.uname()[i] for i in (0, 2, 4)),
             "python": sys.version.split()[0],
         }
         data["models"] = subprocess.run(
-            [sys.executable, "-c", "from pii_scrub.config import load_config; "
+            [sys.executable, "-c", "from pii_airlock.config import load_config; "
              "print(load_config().models)"],
             env=env, cwd=str(ROOT), capture_output=True, text=True, check=True).stdout.strip()
 

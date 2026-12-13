@@ -10,7 +10,7 @@
 {"id": "clean-10", "text": "FIXME|HACK", "pii": []}
 {"id": "clean-11", "text": "async def .*\\(self", "pii": []}
 {"id": "clean-12", "text": "@app.command", "pii": []}
-{"id": "clean-13", "text": "from pii_scrub", "pii": []}
+{"id": "clean-13", "text": "from pii_airlock", "pii": []}
 {"id": "clean-14", "text": "README", "pii": []}
 {"id": "clean-15", "text": "getUserById", "pii": []}
 {"id": "clean-16", "text": "Config\\(", "pii": []}
@@ -34,7 +34,7 @@
 {"id": "clean-34", "text": "README.md", "pii": []}
 {"id": "clean-35", "text": "/private/tmp/repo/notes.txt", "pii": []}
 {"id": "clean-36", "text": "docs/.vitepress/config.mts", "pii": []}
-{"id": "clean-37", "text": "pii_scrub/hooks/_common.py", "pii": []}
+{"id": "clean-37", "text": "pii_airlock/hooks/_common.py", "pii": []}
 {"id": "clean-38", "text": "/Users/dev/Workspace/git/shop/backend/models/order.py", "pii": []}
 {"id": "clean-39", "text": "package.json", "pii": []}
 {"id": "clean-40", "text": "C:\\Users\\dev\\source\\repos\\Shop\\Program.cs", "pii": []}

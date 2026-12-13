@@ -7,8 +7,8 @@ suite (requires `pii-airlock download-models`).
 
 import pytest
 
-from pii_scrub.engine import Detection, ScrubEngine, _dedupe_overlaps
-from pii_scrub.mapping import Mapping
+from pii_airlock.engine import Detection, ScrubEngine, _dedupe_overlaps
+from pii_airlock.mapping import Mapping
 
 
 def _engine_with(detections):
@@ -95,7 +95,7 @@ def _engine_returning(results, **config):
     """Engine whose analyzer returns fixed Presidio-like results."""
     from types import SimpleNamespace
 
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     eng = ScrubEngine(Config(languages=["en"], **config))
     eng.__dict__["_analyzer"] = SimpleNamespace(
@@ -120,7 +120,7 @@ def test_explicit_entities_override_exclusion():
 
 
 def test_per_entity_score_thresholds():
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     cfg = Config(languages=["en"]).merged_with({"score_thresholds": {"person": 0.8}})
     eng = _engine_returning([("PERSON", 0, 4, 0.7), ("PHONE_NUMBER", 5, 9, 0.6)])
@@ -132,7 +132,7 @@ def _engine_finding(value, entity="PERSON"):
     """Analyzer that detects only the first occurrence of `value` (like flaky NER)."""
     from types import SimpleNamespace
 
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     def analyze(text, language, entities):
         i = text.find(value)
@@ -198,7 +198,7 @@ class _CountingAnalyzer:
 
 
 def _caching_engine(analyzer, languages=("en",), **config):
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     eng = ScrubEngine(Config(languages=list(languages), builtin_recognizers=False, **config))
     eng.__dict__["_analyzer"] = analyzer
@@ -280,8 +280,8 @@ def test_prime_without_batch_support_is_a_no_op():
 
 
 def test_collect_texts_lists_transformed_strings():
-    from pii_scrub.engine import collect_texts
-    from pii_scrub.payload import get_adapter, scrub_payload
+    from pii_airlock.engine import collect_texts
+    from pii_airlock.payload import get_adapter, scrub_payload
 
     body = {"messages": [{"role": "user", "content": "hi"},
                          {"role": "user", "content": [{"type": "text", "text": "yo"}]}]}
@@ -312,7 +312,7 @@ def test_scrub_all_uses_given_texts_without_a_dry_run():
 
 
 def _actions_engine(actions, **config):
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     cfg = Config(languages=["en"], builtin_recognizers=False,
                  **config).merged_with({"entity_actions": actions})
@@ -341,7 +341,7 @@ def test_allow_overrides_default_and_replaces_exclusion():
 
 
 def test_block_raises_before_anything_is_minted():
-    from pii_scrub.engine import PolicyBlocked
+    from pii_airlock.engine import PolicyBlocked
 
     eng = _actions_engine({"IBAN_CODE": "block"})
     m = Mapping()
@@ -353,7 +353,7 @@ def test_block_raises_before_anything_is_minted():
 
 
 def test_invalid_action_is_rejected_and_actions_accumulate():
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     with pytest.raises(ValueError, match="not one of"):
         Config().merged_with({"entity_actions": {"PERSON": "delete"}})
@@ -378,7 +378,7 @@ def test_single_word_false_positive_does_not_blank_the_common_word():
 
 
 def test_propagation_regex_is_compiled_once_for_many_texts():
-    from pii_scrub import engine as engine_mod
+    from pii_airlock import engine as engine_mod
 
     engine_mod._propagation_regex.cache_clear()
     eng = _engine_finding("Jean Dupont")
@@ -429,8 +429,8 @@ def test_allow_term_does_not_unhide_overlapping_pattern_detections():
 
 def test_a_name_only_inside_a_file_name_is_found(monkeypatch):
     """The model reads "Jean_Dupont_CV.pdf" with spaces; the placeholder covers the name."""
-    from pii_scrub.config import Config
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.config import Config
+    from pii_airlock.engine import ScrubEngine
 
     text = "Attached: Jean_Dupont_CV.pdf and Release_Notes.pdf"
 
@@ -452,8 +452,8 @@ def test_a_name_only_inside_a_file_name_is_found(monkeypatch):
 
 def test_the_file_name_pass_reads_only_the_lines_with_file_names(monkeypatch):
     """A long text is not read a second time: only its lines that hold a file name."""
-    from pii_scrub.config import Config
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.config import Config
+    from pii_airlock.engine import ScrubEngine
 
     text = "Build log line one.\nmore output here\nAttached: Jean_Dupont_CV.pdf\nDone."
     seen = []
@@ -474,7 +474,7 @@ def test_the_file_name_pass_reads_only_the_lines_with_file_names(monkeypatch):
 def test_presidio_nhs_recognizer_is_replaced_by_the_keyword_rule():
     """Presidio flags any 10-digit number with a valid checksum (1 in 11: timestamps)."""
     pytest.importorskip("presidio_analyzer")
-    from pii_scrub.engine import _build_registry
+    from pii_airlock.engine import _build_registry
 
     registry = _build_registry(["en"], None)
     assert not [r for r in registry.recognizers if "UK_NHS" in r.supported_entities]
@@ -510,7 +510,7 @@ def test_a_value_found_in_one_form_is_found_in_the_other():
     ("Jean-Pierre Roux", "Jean Pierre Roux signed"),
 ])
 def test_deny_list_terms_match_across_accents_and_separators(term, text):
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     eng = ScrubEngine(Config(languages=["en"], builtin_recognizers=False,
                              deny_list={"CLIENT": [term]}))
@@ -519,7 +519,7 @@ def test_deny_list_terms_match_across_accents_and_separators(term, text):
 
 
 def test_a_deny_list_term_is_still_a_whole_word():
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     eng = ScrubEngine(Config(languages=["en"], builtin_recognizers=False,
                              deny_list={"CLIENT": ["Rossi"]}))
@@ -528,7 +528,7 @@ def test_a_deny_list_term_is_still_a_whole_word():
 
 
 def test_allow_list_terms_match_across_accents():
-    from pii_scrub.config import Config
+    from pii_airlock.config import Config
 
     eng = _engine_finding("Zoé Café")
     eng.config = Config(languages=["en"], builtin_recognizers=False, allow_list=["Zoe Cafe"])
@@ -542,8 +542,8 @@ def test_a_text_longer_than_the_model_takes_is_read_in_pieces(monkeypatch):
     import re
     from types import SimpleNamespace
 
-    import pii_scrub.engine as engine_module
-    from pii_scrub.config import Config
+    import pii_airlock.engine as engine_module
+    from pii_airlock.config import Config
 
     monkeypatch.setattr(engine_module, "MODEL_CHARS", 100)
 
@@ -569,7 +569,7 @@ def test_a_text_longer_than_the_model_takes_is_read_in_pieces(monkeypatch):
     ("a" * 25, ["a" * 10, "a" * 10, "a" * 5]),               # else anywhere
 ])
 def test_pieces_cut_after_a_line_end_then_a_space(text, pieces):
-    from pii_scrub.engine import _pieces
+    from pii_airlock.engine import _pieces
 
     got = _pieces(text, 10)
     assert [p for _, p in got] == pieces

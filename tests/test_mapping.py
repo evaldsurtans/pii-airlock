@@ -1,6 +1,6 @@
 import os
 
-from pii_scrub.mapping import Mapping
+from pii_airlock.mapping import Mapping
 
 
 def test_deterministic_tokens():
@@ -87,7 +87,7 @@ def _sequential(*values: str) -> Mapping:
 def test_merge_for_restore_refuses_a_token_two_mappings_disagree_on():
     import pytest
 
-    from pii_scrub.mapping import AmbiguousRestore, merge_for_restore
+    from pii_airlock.mapping import AmbiguousRestore, merge_for_restore
 
     maps = {"a.pii-map.json": _sequential("Jean Dupont"),
             "b.pii-map.json": _sequential("Marie Curie")}
@@ -100,7 +100,7 @@ def test_merge_for_restore_refuses_a_token_two_mappings_disagree_on():
 
 
 def test_merge_for_restore_takes_each_token_from_the_mapping_that_has_it():
-    from pii_scrub.mapping import merge_for_restore
+    from pii_airlock.mapping import merge_for_restore
 
     a, b = Mapping(os.urandom(32)), Mapping(os.urandom(32))
     ta, tb = a.token_for("PERSON", "Jean Dupont"), b.token_for("PERSON", "Marie Curie")
@@ -109,7 +109,7 @@ def test_merge_for_restore_takes_each_token_from_the_mapping_that_has_it():
 
 
 def test_merge_for_restore_ignores_disagreements_on_tokens_not_in_the_text():
-    from pii_scrub.mapping import merge_for_restore
+    from pii_airlock.mapping import merge_for_restore
 
     a = _sequential("Jean Dupont")
     b = _sequential("Marie Curie", "Ada Lovelace")
@@ -118,7 +118,7 @@ def test_merge_for_restore_ignores_disagreements_on_tokens_not_in_the_text():
 
 
 def test_merge_for_restore_restores_surrogate_names():
-    from pii_scrub.mapping import merge_for_restore
+    from pii_airlock.mapping import merge_for_restore
 
     m = Mapping(os.urandom(32), surrogates=True)
     fake = m.token_for("PERSON", "Jean Dupont")

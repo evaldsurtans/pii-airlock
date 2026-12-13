@@ -6,9 +6,9 @@ from datetime import date
 
 import pytest
 
-from pii_scrub import token_key as tk
-from pii_scrub.config import Config
-from pii_scrub.mapping import TOKEN_RE, Mapping
+from pii_airlock import token_key as tk
+from pii_airlock.config import Config
+from pii_airlock.mapping import TOKEN_RE, Mapping
 
 
 def test_same_value_same_token_across_mappings_and_order():

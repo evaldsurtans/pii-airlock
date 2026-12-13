@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from pii_scrub import models
+from pii_airlock import models
 
 
 @pytest.fixture(autouse=True)
@@ -135,8 +135,8 @@ def test_locate_accepts_a_model_directory(tmp_path):
 
 def test_engine_loads_a_stored_model_by_path(monkeypatch):
     """The analyzer hands Presidio the store path, not the package name."""
-    from pii_scrub.config import Config
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.config import Config
+    from pii_airlock.engine import ScrubEngine
 
     _serve(monkeypatch, _real_layout())
     path = models.install("en_core_web_sm", progress=lambda _l: None)
@@ -161,7 +161,7 @@ def test_engine_loads_a_stored_model_by_path(monkeypatch):
 
 def _installed_with(tmp_path, monkeypatch, marker):
     """Make pii-airlock look installed by the tool that leaves `marker` in its environment."""
-    from pii_scrub import install_info
+    from pii_airlock import install_info
 
     (tmp_path / marker).write_text("")
     found = install_info.detect(tmp_path, editable=False)

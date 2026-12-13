@@ -29,7 +29,7 @@ from tests.e2e.conftest import (
 httpx = pytest.importorskip("httpx")
 pytest.importorskip("starlette")
 
-from pii_scrub.proxy import build_app  # noqa: E402
+from pii_airlock.proxy import build_app  # noqa: E402
 
 pytestmark = pytest.mark.eval
 

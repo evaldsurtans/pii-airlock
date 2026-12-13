@@ -5,9 +5,9 @@ import types
 
 import pytest
 
-from pii_scrub import gliner_backend as gb
-from pii_scrub.config import Config
-from pii_scrub.engine import ScrubEngine
+from pii_airlock import gliner_backend as gb
+from pii_airlock.config import Config
+from pii_airlock.engine import ScrubEngine
 
 
 def test_windows_cover_text_with_overlap_at_spaces():

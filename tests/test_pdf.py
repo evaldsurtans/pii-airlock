@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from pii_scrub.engine import collect_texts
-from pii_scrub.formats.pdf import PdfHandler
+from pii_airlock.engine import collect_texts
+from pii_airlock.formats.pdf import PdfHandler
 from tests.pdfs import PICTURE, SHAPES, UNMAPPED, pdf, stream, text
 
 pytest.importorskip("pdfminer")
@@ -93,7 +93,7 @@ def test_attached_files_are_read_when_they_are_text(filespec, kind, read):
 
 
 def test_a_file_is_read_once_however_often_it_is_scrubbed(monkeypatch):
-    from pii_scrub.formats import pdf as module
+    from pii_airlock.formats import pdf as module
 
     calls = []
     real = module._pages

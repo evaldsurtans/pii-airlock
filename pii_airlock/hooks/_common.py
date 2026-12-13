@@ -21,19 +21,19 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from pii_scrub import binary, codenoise, daemon
-from pii_scrub.codenoise import _reads_as_a_name  # noqa: F401  (tests)
-from pii_scrub.config import Config, load_config
-from pii_scrub.engine import (
+from pii_airlock import binary, codenoise, daemon
+from pii_airlock.codenoise import _reads_as_a_name  # noqa: F401  (tests)
+from pii_airlock.config import Config, load_config
+from pii_airlock.engine import (
     MODEL_CHARS,
     Detection,
     ScrubEngine,
     _dedupe_overlaps,
     apply_detections,
 )
-from pii_scrub.mapping import Mapping
-from pii_scrub.project import find_project, is_active
-from pii_scrub.token_key import token_key
+from pii_airlock.mapping import Mapping
+from pii_airlock.project import find_project, is_active
+from pii_airlock.token_key import token_key
 
 # Tool-input fields worth scanning, per tool name. `Read` is special-cased: the
 # file *content* is what reaches the model, so the hook reads and scans it.
@@ -434,7 +434,7 @@ def _preview(results: Results, written: set[str], most: int = 3) -> str:
 # ours that print real values: the model must not run them, whatever the policy says.
 _SHELL_TOOLS = frozenset({"Bash", "bash", "powershell"})
 _SHOWS_VALUES = re.compile(
-    r"\b(?:pii-airlock(?:\.exe)?|pii_scrub\.cli)[\"']?(?:\s+-\S+)*\s+[\"']?(restore|detect)\b"
+    r"\b(?:pii-airlock(?:\.exe)?|pii_airlock\.cli)[\"']?(?:\s+-\S+)*\s+[\"']?(restore|detect)\b"
 )
 
 

@@ -1,4 +1,4 @@
-"""Technical tokens and model findings around them (pii_scrub/structure.py), offline.
+"""Technical tokens and model findings around them (pii_airlock/structure.py), offline.
 
 No model runs here: an analyzer double reports exactly the findings a test needs, so these
 tests show what the engine does with a finding whatever the model says.
@@ -12,12 +12,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from pii_scrub import engine as engine_mod
-from pii_scrub import obfuscation
-from pii_scrub.config import Config
-from pii_scrub.engine import ScrubEngine
-from pii_scrub.structure import is_identifier, refine, technical_spans, widen_name
-from pii_scrub.trust import tighten_only
+from pii_airlock import engine as engine_mod
+from pii_airlock import obfuscation
+from pii_airlock.config import Config
+from pii_airlock.engine import ScrubEngine
+from pii_airlock.structure import is_identifier, refine, technical_spans, widen_name
+from pii_airlock.trust import tighten_only
 from tests.eval.run_eval import DEV_CORPUS
 from tests.timing import runs_within
 
@@ -325,7 +325,7 @@ def test_scanning_a_long_run_takes_linear_time(unit):
 
 
 def test_underscored_view_spaces_out_file_names_that_may_hold_a_name():
-    from pii_scrub.structure import underscored_view
+    from pii_airlock.structure import underscored_view
 
     text = "see Jean_Dupont_CV.pdf, MAX_RETRY_COUNT and test_user_login"
     view, tokens = underscored_view(text)
@@ -336,7 +336,7 @@ def test_underscored_view_spaces_out_file_names_that_may_hold_a_name():
 
 
 def test_names_in_view_keep_only_full_names_inside_the_file_name():
-    from pii_scrub.structure import names_in_view, underscored_view
+    from pii_airlock.structure import names_in_view, underscored_view
 
     text = "Jean Dupont sent Jean_Dupont_CV.pdf and Docker_Compose_Notes.md"
     view, tokens = underscored_view(text)
@@ -346,7 +346,7 @@ def test_names_in_view_keep_only_full_names_inside_the_file_name():
 
 
 def test_token_lines_group_the_file_names_of_each_line():
-    from pii_scrub.structure import token_lines, underscored_view
+    from pii_airlock.structure import token_lines, underscored_view
 
     text = "Jean_Dupont_CV.pdf\nnothing here\nsee Anna_Schmidt.docx and Tom_Becker.txt"
     view, tokens = underscored_view(text)
@@ -445,8 +445,8 @@ def test_a_markdown_table_title_saved_on_windows_is_no_name():
 
 def test_the_code_filter_reads_windows_lines_like_unix_ones():
     """`grep "Dupont"` alone on its line is a name; on a Windows line too."""
-    from pii_scrub import codenoise
-    from pii_scrub.engine import Detection
+    from pii_airlock import codenoise
+    from pii_airlock.engine import Detection
 
     def kept(text: str) -> list[str]:
         found = [Detection("PERSON", m.start(), m.end(), 0.85)

@@ -22,8 +22,8 @@ import re
 
 import pytest
 
-from pii_scrub import payload
-from pii_scrub.payload import STRUCTURAL_KEYS, get_adapter, scrub_payload
+from pii_airlock import payload
+from pii_airlock.payload import STRUCTURAL_KEYS, get_adapter, scrub_payload
 
 _CANARY = re.compile(r"zq\d+zq")
 _B64_PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 4).decode()
@@ -539,9 +539,9 @@ def test_commands_and_paths_in_tool_arguments_are_code_in_every_format(provider,
 
 
 def test_engine_keeps_urls_and_tool_text_but_still_catches_pii_there():
-    from pii_scrub.config import Config
-    from pii_scrub.engine import Detection, ScrubEngine
-    from pii_scrub.mapping import Mapping
+    from pii_airlock.config import Config
+    from pii_airlock.engine import Detection, ScrubEngine
+    from pii_airlock.mapping import Mapping
 
     class NoisyEngine(ScrubEngine):
         """Reads every capitalised word, and the URL, as a person; finds e-mails."""

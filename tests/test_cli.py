@@ -9,9 +9,9 @@ import pytest
 import typer
 from click import unstyle
 
-import pii_scrub.cli as cli
-from pii_scrub import __version__
-from pii_scrub.cli import common, health, install, text
+import pii_airlock.cli as cli
+from pii_airlock import __version__
+from pii_airlock.cli import common, health, install, text
 
 
 def _fake_config(models: dict[str, str], languages: list[str] | None = None) -> SimpleNamespace:
@@ -31,7 +31,7 @@ def _capture_echo(monkeypatch) -> list[tuple[str, bool]]:
 
 
 def test_download_models_installs_into_the_model_store(monkeypatch, tmp_path):
-    from pii_scrub import models
+    from pii_airlock import models
 
     out = _capture_echo(monkeypatch)
     monkeypatch.setattr(
@@ -53,7 +53,7 @@ def test_download_models_installs_into_the_model_store(monkeypatch, tmp_path):
 
 
 def test_download_models_skips_a_stored_model(monkeypatch, tmp_path):
-    from pii_scrub import models
+    from pii_airlock import models
 
     out = _capture_echo(monkeypatch)
     monkeypatch.setattr(
@@ -68,7 +68,7 @@ def test_download_models_skips_a_stored_model(monkeypatch, tmp_path):
 
 
 def test_download_models_reports_failed_models(monkeypatch):
-    from pii_scrub import models
+    from pii_airlock import models
 
     out = _capture_echo(monkeypatch)
     monkeypatch.setattr(
@@ -167,7 +167,7 @@ def test_doctor_exits_nonzero_when_missing_requirements(monkeypatch):
 
 
 def test_doctor_flags_a_model_a_reinstall_would_drop(monkeypatch):
-    from pii_scrub import models
+    from pii_airlock import models
 
     out = _capture_echo(monkeypatch)
     monkeypatch.setattr(
@@ -203,7 +203,7 @@ def test_doctor_fails_when_gateway_deps_are_gone(monkeypatch):
 
 
 def test_doctor_fails_when_a_model_imports_but_does_not_load(monkeypatch):
-    from pii_scrub import models
+    from pii_airlock import models
 
     out = _capture_echo(monkeypatch)
     monkeypatch.setattr(
@@ -224,8 +224,8 @@ def test_doctor_fails_when_a_model_imports_but_does_not_load(monkeypatch):
 
 def _guard(root, text):
     """Make `root` a guarded project with `text` as its (trusted) policy."""
-    from pii_scrub.project import config_path, init_project
-    from pii_scrub.trust import trust
+    from pii_airlock.project import config_path, init_project
+    from pii_airlock.trust import trust
 
     init_project(root)
     config_path(root).write_text(text)
@@ -237,7 +237,7 @@ def test_scrub_refuses_a_file_with_a_blocked_entity(tmp_path, monkeypatch):
 
     from typer.testing import CliRunner
 
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.engine import ScrubEngine
 
     def analyze(text, language, entities):
         i = text.find("jean@acme.fr")
@@ -263,7 +263,7 @@ def test_header_profiled_csv_columns_obey_entity_actions(tmp_path, monkeypatch):
     _guard(tmp_path, 
         "entity_actions: {EMAIL_ADDRESS: redact}\nlanguages: [en]\nmodels: {en: x}\n")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("pii_scrub.engine.ScrubEngine._analyzer",
+    monkeypatch.setattr("pii_airlock.engine.ScrubEngine._analyzer",
                         __import__("types").SimpleNamespace(analyze=lambda **_k: []))
     src = tmp_path / "p.csv"
     src.write_text("id,email\n1,jean@acme.fr\n")
@@ -288,7 +288,8 @@ def test_scrub_then_restore_gives_back_the_file_byte_for_byte(tmp_path, monkeypa
         return [] if i < 0 else [SimpleNamespace(entity_type="EMAIL_ADDRESS", start=i,
                                                  end=i + 12, score=1.0)]
 
-    monkeypatch.setattr("pii_scrub.engine.ScrubEngine._analyzer", SimpleNamespace(analyze=analyze))
+    monkeypatch.setattr("pii_airlock.engine.ScrubEngine._analyzer",
+                        SimpleNamespace(analyze=analyze))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     _guard(tmp_path, "languages: [en]\nmodels: {en: x}\n")
     monkeypatch.chdir(tmp_path)
@@ -311,7 +312,7 @@ def _scrub_email(tmp_path, monkeypatch, *extra):
 
     from typer.testing import CliRunner
 
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.engine import ScrubEngine
 
     def analyze(text, **_k):
         from presidio_analyzer import RecognizerResult
@@ -353,7 +354,7 @@ def test_restore_reports_a_map_encrypted_with_another_key(tmp_path, monkeypatch)
 
     out, mp = _scrub_email(tmp_path, monkeypatch, "--encrypt-map")
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "other-machine"))
-    from pii_scrub import token_key
+    from pii_airlock import token_key
 
     token_key._master_key.cache_clear()
     result = CliRunner().invoke(cli.app, ["restore", str(out), "--map", str(mp)])
@@ -374,7 +375,7 @@ def test_scrub_keeps_the_map_in_the_project_encrypted_and_restore_finds_it(tmp_p
 
 def _maps(tmp_path, monkeypatch, **mappings):
     """Map files named after `mappings` in a maps folder `restore` reads by default."""
-    from pii_scrub import token_key
+    from pii_airlock import token_key
 
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     token_key._master_key.cache_clear()
@@ -387,7 +388,7 @@ def _maps(tmp_path, monkeypatch, **mappings):
 
 
 def _person(*values):
-    from pii_scrub.mapping import Mapping
+    from pii_airlock.mapping import Mapping
 
     m = Mapping()
     for value in values:
@@ -409,7 +410,7 @@ def test_restore_refuses_a_token_two_mappings_disagree_on(tmp_path, monkeypatch)
 def test_restore_skips_a_mapping_it_cannot_decrypt(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
-    from pii_scrub import mapping_crypto
+    from pii_airlock import mapping_crypto
 
     home = _maps(tmp_path, monkeypatch, other=(_person("Marie Curie"), os.urandom(32)))
     _person("Jean Dupont").save(home / "mine.pii-map.json",
@@ -430,7 +431,7 @@ def test_restore_fails_when_a_token_is_left_and_a_mapping_was_skipped(tmp_path, 
 
 
 def test_doctor_names_a_stand_in_model(monkeypatch):
-    from pii_scrub import models
+    from pii_airlock import models
 
     out = _capture_echo(monkeypatch)
     monkeypatch.setattr(
@@ -467,7 +468,7 @@ def test_scrub_names_the_parts_of_a_word_file_it_could_not_check(tmp_path, monke
 
     from typer.testing import CliRunner
 
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.engine import ScrubEngine
     from tests.test_formats import _XLSX_TYPE, _embedding, _with_body
 
     monkeypatch.setattr(ScrubEngine, "_analyzer", SimpleNamespace(analyze=lambda **_k: []))
@@ -487,7 +488,7 @@ def _scrub_pdf(tmp_path, monkeypatch, raw: bytes):
 
     from typer.testing import CliRunner
 
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.engine import ScrubEngine
 
     monkeypatch.setattr(ScrubEngine, "_analyzer", SimpleNamespace(analyze=lambda **_k: []))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
@@ -522,7 +523,7 @@ def _cli(tmp_path, monkeypatch, *args):
 
     from typer.testing import CliRunner
 
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.engine import ScrubEngine
 
     monkeypatch.setattr(ScrubEngine, "_analyzer", SimpleNamespace(analyze=lambda **_k: []))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
@@ -565,7 +566,7 @@ def test_a_file_that_cannot_be_read_gives_one_line_and_exit_1(tmp_path, monkeypa
 
 
 def _detect(tmp_path, monkeypatch, text, *extra):
-    from pii_scrub.engine import Detection, ScrubEngine
+    from pii_airlock.engine import Detection, ScrubEngine
 
     def detect(self, t, language=None, known=()):
         i = t.find("Jean Dupont")
@@ -618,7 +619,7 @@ def _doctor(monkeypatch) -> tuple[int, str]:
 
 
 def test_doctor_reports_the_key_file(monkeypatch):
-    from pii_scrub.token_key import key_path
+    from pii_airlock.token_key import key_path
 
     code, report = _doctor(monkeypatch)
     assert code == 0 and "· Key: none yet, made on first use" in report
@@ -637,7 +638,7 @@ def test_doctor_reports_the_key_file(monkeypatch):
 
 
 def test_doctor_reports_a_project_that_is_not_trusted(project, monkeypatch):
-    from pii_scrub.project import config_path
+    from pii_airlock.project import config_path
 
     code, report = _doctor(monkeypatch)
     assert code == 0 and f"✓ Project: {project} (trusted)" in report

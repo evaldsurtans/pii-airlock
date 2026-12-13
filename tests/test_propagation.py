@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from pii_scrub.config import Config
-from pii_scrub.engine import ScrubEngine
-from pii_scrub.mapping import Mapping
-from pii_scrub.trust import tighten_only
+from pii_airlock.config import Config
+from pii_airlock.engine import ScrubEngine
+from pii_airlock.mapping import Mapping
+from pii_airlock.trust import tighten_only
 
 
 def _engine_finding(value: str, entity: str = "PERSON", **config) -> ScrubEngine:

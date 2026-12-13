@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from pii_scrub.engine import Detection
+from pii_airlock.engine import Detection
 from tests.eval.run_eval import (
     CODE_CORPORA,
     DEV_CORPUS,
@@ -155,8 +155,8 @@ def test_disguised_pii_gate():
 
 @pytest.mark.eval
 def test_batched_analysis_matches_one_by_one():
-    from pii_scrub.config import Config
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.config import Config
+    from pii_airlock.engine import ScrubEngine
 
     models = available_models(SMALL_MODELS)
     if not models:

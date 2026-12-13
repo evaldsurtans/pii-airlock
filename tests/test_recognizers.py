@@ -2,7 +2,7 @@
 
 import pytest
 
-from pii_scrub.recognizers import detect_builtin
+from pii_airlock.recognizers import detect_builtin
 from tests.timing import runs_within
 
 
@@ -169,7 +169,7 @@ def test_no_person_from_an_address_without_a_matching_name(text):
 
 
 def test_a_name_far_from_the_address_is_left_to_the_model():
-    from pii_scrub.recognizers import NAME_WINDOW
+    from pii_airlock.recognizers import NAME_WINDOW
 
     text = "Maria Rossi" + " x" * NAME_WINDOW + " maria.rossi@example.com"
     assert not any(entity == "PERSON" for entity, _ in _found(text))
@@ -178,8 +178,8 @@ def test_a_name_far_from_the_address_is_left_to_the_model():
 def test_engine_merges_builtin_and_respects_exclusions():
     from types import SimpleNamespace
 
-    from pii_scrub.config import Config
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.config import Config
+    from pii_airlock.engine import ScrubEngine
 
     def engine(**cfg):
         eng = ScrubEngine(Config(languages=["en"], **cfg))
@@ -241,7 +241,7 @@ def test_vat_keyword_without_prefix():
     ("office LAN 192.168.1.20", "192.168.1.20", True),
 ])
 def test_ip_addresses_that_identify_no_one_are_dropped(text, ip, flagged):
-    from pii_scrub.engine import _not_a_host
+    from pii_airlock.engine import _not_a_host
 
     start = text.index(ip)
     assert _not_a_host(text, start, start + len(ip)) is not flagged
@@ -323,7 +323,7 @@ _QUERY = "https://x.test/p?" + "&".join(f"k{i}=v{i}" for i in range(9000))
 
 @pytest.mark.parametrize("text", ["a=" * 50_000, "k:" * 50_000, _QUERY])
 def test_the_secret_scan_stays_linear_on_a_long_line(text):
-    from pii_scrub.recognizers import secret_assignments
+    from pii_airlock.recognizers import secret_assignments
 
     # About 20 ms; a quadratic scan takes seconds.
     assert runs_within(1.0, lambda: secret_assignments(text))

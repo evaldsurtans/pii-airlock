@@ -3,10 +3,10 @@ import json
 
 from typer.testing import CliRunner
 
-from pii_scrub import hookinstall, project
-from pii_scrub.cli import app
-from pii_scrub.config import Config
-from pii_scrub.hooks import _common
+from pii_airlock import hookinstall, project
+from pii_airlock.cli import app
+from pii_airlock.config import Config
+from pii_airlock.hooks import _common
 
 runner = CliRunner()
 
@@ -114,7 +114,7 @@ def test_init_installs_user_hooks_once_and_trusts_its_own_config(tmp_path, monke
     assert "Guarding" in result.output and "Claude Code: hooks installed" in result.output
     assert hookinstall.claude_hook_installed("user")
     assert not (tmp_path / ".claude").exists()  # nothing written into the repo
-    from pii_scrub.trust import is_trusted
+    from pii_airlock.trust import is_trusted
 
     assert is_trusted(tmp_path)
     again = runner.invoke(app, ["init", "--skip-models"])

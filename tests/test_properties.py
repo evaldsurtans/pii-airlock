@@ -1,4 +1,4 @@
-"""Properties that hold for any generated text, offline (pii_scrub/structure.py, engine).
+"""Properties that hold for any generated text, offline (pii_airlock/structure.py, engine).
 
 No model runs here: an analyzer double flags whatever a test needs, up to the worst model,
 which reports the technical token itself as a person, a place or an organisation. Runs are
@@ -18,11 +18,11 @@ from types import SimpleNamespace
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from pii_scrub.config import Config
-from pii_scrub.engine import Detection, ScrubEngine, _dedupe_overlaps
-from pii_scrub.formats.csv_json import CsvHandler, JsonHandler, _delimiter, _records
-from pii_scrub.mapping import Mapping
-from pii_scrub.structure import TechnicalSpans
+from pii_airlock.config import Config
+from pii_airlock.engine import Detection, ScrubEngine, _dedupe_overlaps
+from pii_airlock.formats.csv_json import CsvHandler, JsonHandler, _delimiter, _records
+from pii_airlock.mapping import Mapping
+from pii_airlock.structure import TechnicalSpans
 
 settings.register_profile("pii-airlock", derandomize=True, deadline=None, max_examples=150,
                           suppress_health_check=[HealthCheck.too_slow])

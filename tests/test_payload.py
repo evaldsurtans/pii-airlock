@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from pii_scrub.payload import (
+from pii_airlock.payload import (
     StreamRestorer,
     StreamState,
     get_adapter,
@@ -381,7 +381,7 @@ def test_anthropic_stream_flush_inside_block_with_event_name():
 
 
 def test_stream_restorer_escaped_token_split():
-    from pii_scrub.mapping import Mapping
+    from pii_airlock.mapping import Mapping
 
     m = Mapping()
     m.token_for("PERSON", "Alice")

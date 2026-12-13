@@ -7,8 +7,8 @@ import stat
 
 import pytest
 
-from pii_scrub import atomic
-from pii_scrub.mapping import Mapping
+from pii_airlock import atomic
+from pii_airlock.mapping import Mapping
 
 
 def _fail_rename(monkeypatch):

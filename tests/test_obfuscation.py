@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from pii_scrub import obfuscation
+from pii_airlock import obfuscation
 
 ZW = "​"
 

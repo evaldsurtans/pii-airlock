@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pii_scrub import langguess
+from pii_airlock import langguess
 
 LANGS = ("en", "fr", "de", "it")
 
@@ -115,8 +115,8 @@ def test_a_name_in_german_text_is_kept(text, span):
 
 
 def test_the_engine_trims_foreign_findings(monkeypatch):
-    from pii_scrub.config import Config
-    from pii_scrub.engine import ScrubEngine
+    from pii_airlock.config import Config
+    from pii_airlock.engine import ScrubEngine
 
     text = "Merci d'envoyer le contrat à Jean Dupont pour la signature demain."
     noise = (0, text.index(" Jean"))

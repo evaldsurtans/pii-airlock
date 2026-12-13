@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from pii_scrub import models as model_store
+from pii_airlock import models as model_store
 from tests.eval.run_eval import SMALL_MODELS, _engine
 
 MODEL_SETS = {

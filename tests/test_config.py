@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from pii_scrub import config as config_mod
-from pii_scrub.config import check_settings, load_config
-from pii_scrub.policy import PolicyError
+from pii_airlock import config as config_mod
+from pii_airlock.config import check_settings, load_config
+from pii_airlock.policy import PolicyError
 
 
 def _user_config(text: str):
@@ -59,8 +59,14 @@ def test_the_bundled_defaults_pass_the_check():
     assert check_settings(data, config_mod._DEFAULT_FILE)
 
 
+def test_the_bundled_allow_list_has_the_package_name():
+    """The import name appears in code and commands: it must never read as a person."""
+    data = config_mod._read_yaml(config_mod._DEFAULT_FILE)
+    assert config_mod.__package__ in data["allow_list"]
+
+
 def test_a_project_config_is_checked_before_it_is_tightened(tmp_path):
-    from pii_scrub.project import config_path, init_project
+    from pii_airlock.project import config_path, init_project
 
     init_project(tmp_path)
     config_path(tmp_path).write_text("prompt_decison: warn\nhook_decision: deny\n",
@@ -74,7 +80,7 @@ def test_doctor_and_status_report_a_wrong_settings_file_instead_of_crashing():
     from click import unstyle
     from typer.testing import CliRunner
 
-    from pii_scrub.cli import app
+    from pii_airlock.cli import app
 
     config_mod.USER_FILE.write_text("hook_deamon: off\n", encoding="utf-8")
     runner = CliRunner()
@@ -94,7 +100,7 @@ def test_doctor_warns_when_the_regex_fallback_hides_names():
     from click import unstyle
     from typer.testing import CliRunner
 
-    from pii_scrub.cli import app
+    from pii_airlock.cli import app
 
     config_mod.USER_FILE.write_text("hook_fallback: regex\n", encoding="utf-8")
     out = unstyle(CliRunner().invoke(app, ["doctor"]).output)
