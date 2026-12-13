@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 # `all` extra. Both build from this repo and share one version.
 [project]
 name = "pii-airlock-core"
-version = "1.0.0"
+version = "1.1.0"
 description = "Local, reversible PII anonymizer (Microsoft Presidio) for LLM workflows: the Python library"
 readme = "README.md"
 license = { text = "MIT" }
