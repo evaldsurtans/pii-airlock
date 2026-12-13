@@ -7,6 +7,8 @@ AI app? See the [user guide](https://pii-airlock.matinfo.tech/use/pick-your-setu
 
 `pii-airlock` is a local privacy layer for AI tools. It replaces personal data with placeholders before a request
 leaves the machine and restores the originals in the reply. Python package `src/pii_airlock/`, CLI `pii-airlock`.
+Two distributions, one version: `pii-airlock-core` (the root `pyproject.toml`, the library) and `pii-airlock`
+(`app/`, no code: the library with its `all` extra, and the command).
 
 ## Layout
 
@@ -19,6 +21,7 @@ leaves the machine and restores the originals in the reply. Python package `src/
 | `src/pii_airlock/hooks/`, `hookinstall.py`, `daemon.py` | Claude Code and Copilot hooks, hook daemon |
 | `src/pii_airlock/project.py`, `policy.py`, `trust.py`, `config*.py` | Project home `.pii-airlock/`, policy, trust, settings |
 | `src/pii_airlock/cli/` | CLI: `common.py` (the Typer app, shared helpers), then one module per group of commands |
+| `app/` | The `pii-airlock` distribution: `pyproject.toml`, and copies of `README.md` and `LICENSE` |
 | `plugins/pii-airlock/` | Claude Code plugin |
 | `tests/` | Offline tests (Presidio and spaCy are stubbed); `tests/eval/` is the detection quality corpus |
 | `docs/` | VitePress user guide (published at pii-airlock.matinfo.tech) |
@@ -26,7 +29,7 @@ leaves the machine and restores the originals in the reply. Python package `src/
 ## Commands
 
 ```bash
-pip install -e ".[dev,all]"
+pip install -e ".[dev,all]" -e ./app
 ruff check .                         # lint, must pass
 mypy                                 # types, must pass
 pytest -q                            # tests, offline, must pass
@@ -44,9 +47,11 @@ cd docs && npm ci && npm run build   # build the docs site, must pass when docs 
 - **Fail closed.** If detection or a payload cannot be handled, deny or refuse. Do not silently forward.
 - **Add a test** for every behaviour change. Detection changes also need a labeled case in `tests/eval/corpus.jsonl`.
 - **Dependencies.** CI installs from the hash-pinned `requirements/*.txt`. After changing a dependency in
-  `pyproject.toml`, run `scripts/lock.sh` and commit `requirements/` with it.
-- **Version bumps** touch `pyproject.toml`, `src/pii_airlock/__init__.py` and
-  `plugins/pii-airlock/.claude-plugin/plugin.json` together (a test checks all three).
+  `pyproject.toml`, run `scripts/lock.sh` and commit `requirements/` with it. A package only the command, gateway or
+  file formats need goes in the `all` extra, imported where it is used, and raises `errors.MissingDependency` when
+  missing: `pii-airlock-core` alone must import and anonymize without it (`scripts/library_check.py`).
+- **Version bumps** touch `pyproject.toml`, `app/pyproject.toml` (its version and both `pii-airlock-core==` pins),
+  `src/pii_airlock/__init__.py` and `plugins/pii-airlock/.claude-plugin/plugin.json` together (tests check all four).
 - **Types.** `mypy` must pass. Prefer a precise type or a narrowing check to `# type: ignore`.
 - **Docs.** User-facing change means updating `docs/` and the `[Unreleased]` section of `CHANGELOG.md`. Keep the
   README short: it points to the docs site for detail.

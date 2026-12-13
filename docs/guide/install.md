@@ -49,8 +49,9 @@ Then set up your project with `pii-airlock init`. This installs everything: the 
 gateway, and Word and PDF support.
 
 ::: tip From your own Python code
-To `import pii_airlock` in a program, install it in that program's environment instead:
-`pip install pii-airlock`. See [Use it from Python](/use/python-library).
+To `import pii_airlock` in a program, install the library alone in that program's environment instead:
+`pip install pii-airlock-core`. It has no command, gateway, or Word and PDF reading, so it installs fewer packages.
+See [Use it from Python](/use/python-library).
 :::
 
 ::: warning Why Python 3.14 on macOS and Windows

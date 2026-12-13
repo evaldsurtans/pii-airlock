@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no key file unless you ask for them (`Airlock.from_user_settings()`). The names you can import
   from `pii_airlock` are the public API, covered by semantic versioning; the modules inside are
   internal. See [Use it from Python](https://pii-airlock.matinfo.tech/use/python-library).
+- The library alone: `pip install pii-airlock-core`. It is the same `pii_airlock` package without
+  the command, the gateway, and Word and PDF reading, so it installs fewer packages (no
+  `cryptography`, which an Intel Mac has to compile). `pip install pii-airlock`, pipx and Homebrew
+  install everything as before; `pii-airlock` now installs `pii-airlock-core[all]` at the same version.
+  A feature that needs a package the library alone lacks says how to install it.
 - `Mapping.to_dict()` and `Mapping.from_dict()` keep a mapping without a file.
 - Every error pii-airlock raises on purpose is an `AirlockError`, and a missing model raises
   `ModelNotAvailable`. Each keeps its former base (`ValueError`, `RuntimeError`).
@@ -26,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A file that is not a pii-airlock mapping is refused when loaded, instead of being read as an
   empty mapping.
 - The missing-model message also gives `python -m spacy download <model>`.
+- `pii-airlock uninstall`, for a pip install, gives `pip uninstall pii-airlock pii-airlock-core`.
+- Installing the unreleased version from GitHub takes both projects of the repository: see
+  [Advanced install](https://pii-airlock.matinfo.tech/reference/install-advanced).
 
 ### Security
 
