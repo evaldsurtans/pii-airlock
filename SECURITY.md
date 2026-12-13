@@ -32,7 +32,8 @@ pii-airlock reduces the chance that real personal data reaches an LLM provider:
 - **The mapping file contains real PII in plain text.** It is the most sensitive
   artifact pii-airlock produces. It is created owner-only (`0600` on POSIX; default
   user ACLs on Windows) and is git-ignored. Never commit it; delete it when done;
-  use `--no-map` when you don't need to restore.
+  use `--no-map` when you don't need to restore. In the Python API, the output of
+  `Mapping.to_dict()` holds the same real values: store it as you would the data.
 - **The gateway sees your provider API keys** (they pass through in request
   headers). pii-airlock never logs request headers or bodies, runs uvicorn at log
   level `warning`, and binds to `127.0.0.1` by default. Do not expose the proxy

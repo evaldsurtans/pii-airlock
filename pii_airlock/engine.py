@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, TypeVar
 from . import langguess, nfc, patterns, structure, tables
 from . import models as model_store
 from .config import Config, load_config
+from .errors import AirlockError, ModelNotAvailable
 from .mapping import Mapping
 
 if TYPE_CHECKING:
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 T = TypeVar("T")
 
 
-class PolicyBlocked(Exception):
+class PolicyBlocked(AirlockError):
     """Text holds an entity whose `entity_actions` policy is `block`.
 
     Not a RuntimeError: callers report it as a refusal, not a detection failure.
@@ -128,7 +129,7 @@ class ScrubEngine:
             if lang in self.config.models
         ]
         if not models:
-            raise RuntimeError(
+            raise ModelNotAvailable(
                 "No spaCy models configured for languages "
                 f"{self.config.languages}. Check `models:` in your config."
             )
@@ -139,9 +140,9 @@ class ScrubEngine:
         if missing:
             # Fail here: Presidio would otherwise try to download the model, and
             # spaCy's downloader prints to stdout and calls sys.exit().
-            raise RuntimeError(
+            raise ModelNotAvailable(
                 f"spaCy model(s) not installed: {', '.join(missing)}. "
-                "Run `pii-airlock download-models`."
+                "Run `pii-airlock download-models`, or `python -m spacy download <model>`."
             )
         models = [{**m, "model_name": located[m["model_name"]]} for m in models]
         languages = [m["lang_code"] for m in models]
@@ -151,7 +152,7 @@ class ScrubEngine:
         try:
             nlp_engine = provider.create_engine()
         except Exception as exc:  # e.g. a spaCy build that breaks on this Python
-            raise RuntimeError(model_store.load_failure(exc)) from exc
+            raise ModelNotAvailable(model_store.load_failure(exc)) from exc
         return AnalyzerEngine(
             nlp_engine=nlp_engine,
             registry=_build_registry(languages, nlp_engine),

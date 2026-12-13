@@ -73,6 +73,7 @@ More install options (Homebrew details, pip, extras): **[Install guide](https://
 | **GitHub Copilot** | `pii-airlock init` — guards Copilot's tool calls | [Copilot guide](https://pii-airlock.matinfo.tech/use/copilot) |
 | **Cursor, Codex, Aider, SDKs, any OpenAI-compatible client** | The gateway (below) | [Gateway guide](https://pii-airlock.matinfo.tech/use/gateway) |
 | **A website chat you paste into** | `scrub` / `restore` (below) | [Clean a file or text](https://pii-airlock.matinfo.tech/use/files-and-text) |
+| **Your own Python code** | `from pii_airlock import anonymize, restore` (below) | [Use it from Python](https://pii-airlock.matinfo.tech/use/python-library) |
 
 ### The gateway
 
@@ -99,6 +100,18 @@ echo "J'ai répondu à <PERSON_558644>." | pii-airlock restore
 ```
 
 Works on files too (text, CSV, JSON, Word, PDF): **[Clean a file or text](https://pii-airlock.matinfo.tech/use/files-and-text)**.
+
+### From Python
+
+```python
+from pii_airlock import anonymize, restore
+
+result = anonymize("Contact Jean Dupont at jean@acme.fr")
+# result.text → Contact <PERSON_1> at <EMAIL_ADDRESS_1>
+print(restore(reply, result.mapping))      # reply: your model's answer
+```
+
+Settings, conversations, threads and errors: **[Use it from Python](https://pii-airlock.matinfo.tech/use/python-library)**.
 
 ## Limits & safety — read this
 

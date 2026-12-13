@@ -15,12 +15,13 @@ from typing import Any
 import yaml
 
 from . import atomic
+from .errors import AirlockError
 
 DEFAULT_DENY_ENTITY = "CONFIDENTIAL"
 
 
-class PolicyError(ValueError):
-    """The policy block in a SKILL.md is malformed."""
+class PolicyError(AirlockError, ValueError):
+    """A setting, a settings file or the policy block in a SKILL.md is wrong."""
 
 
 def read_policy(path: Path) -> dict[str, Any]:

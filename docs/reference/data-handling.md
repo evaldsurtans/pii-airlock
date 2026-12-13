@@ -17,6 +17,9 @@ When you clean something with `scrub`, the mapping (also called the map) pairs e
 The **gateway** keeps its mapping in memory only and forgets it after each response. It writes no personal
 data to disk.
 
+The **Python API** keeps mappings in your program's memory. `Mapping.to_dict()` gives you the real values in
+clear, to store as you choose: see [Use it from Python](/use/python-library#keep-a-mapping-for-later).
+
 ## The key
 
 Maps are encrypted with **AES-256-GCM**, with a key derived from `token.key` in `~/.local/state/pii-airlock/`

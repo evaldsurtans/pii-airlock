@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING
 
 from . import __version__, atomic
 from .config import Config, load_config
+from .errors import AirlockError
 from .mapping_store import default_state_dir
 
 if TYPE_CHECKING:  # the engine loads Presidio: imported where a daemon needs it
@@ -125,7 +126,7 @@ def _is_private(path: Path, kind: int) -> bool:
 # --- client ------------------------------------------------------------------
 
 
-class DaemonError(RuntimeError):
+class DaemonError(AirlockError, RuntimeError):
     """The daemon ran the request and detection failed (e.g. model missing)."""
 
 

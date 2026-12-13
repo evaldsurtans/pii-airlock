@@ -7,10 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A Python API: `from pii_airlock import anonymize, restore`, and `Airlock` for your own
+  settings, models loaded once, and many texts at once. It reads no settings file and creates
+  no key file unless you ask for them (`Airlock.from_user_settings()`). The names you can import
+  from `pii_airlock` are the public API, covered by semantic versioning; the modules inside are
+  internal. See [Use it from Python](https://pii-airlock.matinfo.tech/use/python-library).
+- `Mapping.to_dict()` and `Mapping.from_dict()` keep a mapping without a file.
+- Every error pii-airlock raises on purpose is an `AirlockError`, and a missing model raises
+  `ModelNotAvailable`. Each keeps its former base (`ValueError`, `RuntimeError`).
+
 ### Changed
 
 - The Python package is now named `pii_airlock`, to match the name you install. The
   `pii-airlock` command, the hooks, the gateway and your settings are unchanged.
+- One mapping can be shared between threads.
+- A file that is not a pii-airlock mapping is refused when loaded, instead of being read as an
+  empty mapping.
+- The missing-model message also gives `python -m spacy download <model>`.
 
 ## [1.0.0] - 2026-12-12
 

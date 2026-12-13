@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from pii_airlock import config as config_mod
-from pii_airlock.config import check_settings, load_config
+from pii_airlock.config import check_settings, default_config, load_config
 from pii_airlock.policy import PolicyError
 
 
@@ -57,6 +57,18 @@ def test_a_single_word_is_a_list_of_one_word_not_of_letters():
 def test_the_bundled_defaults_pass_the_check():
     data = config_mod._read_yaml(config_mod._DEFAULT_FILE)
     assert check_settings(data, config_mod._DEFAULT_FILE)
+
+
+def test_default_config_is_load_config_without_settings_files(tmp_path):
+    """No user file (conftest points it into tmp_path) and no project: the same settings."""
+    assert not config_mod.USER_FILE.exists()
+    assert default_config() == load_config(cwd=tmp_path)
+
+
+def test_default_config_ignores_the_user_file(tmp_path):
+    config_mod.USER_FILE.write_text("allow_list: [Acme]\n", encoding="utf-8")
+    assert "Acme" in load_config(cwd=tmp_path).allow_list
+    assert "Acme" not in default_config().allow_list
 
 
 def test_the_bundled_allow_list_has_the_package_name():
