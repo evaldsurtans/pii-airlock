@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PACKAGE = "pii-airlock"
+CORE = "pii-airlock-core"
 _PYPI_URL = f"https://pypi.org/pypi/{PACKAGE}/json"
 
 
@@ -63,6 +64,27 @@ def detect(prefix: Path | None = None, editable: bool | None = None) -> Install:
                        ("uv", "tool", "upgrade", PACKAGE), ("uv", "tool", "uninstall", PACKAGE))
     return Install("pip", "pip", prefix,
                    (*pip, "install", "--upgrade", PACKAGE), (*pip, "uninstall", PACKAGE))
+
+
+def has_command() -> bool:
+    """Whether the `pii-airlock` distribution is installed, not only the library."""
+    from importlib.metadata import PackageNotFoundError, distribution
+
+    try:
+        distribution(PACKAGE)
+    except PackageNotFoundError:
+        return False
+    return True
+
+
+def missing_dependency(package: str, needed_for: str) -> str:
+    """What to say when `needed_for` cannot run because `package` is not installed."""
+    if has_command():  # the full install, broken
+        how = "Reinstall pii-airlock (e.g. `pipx reinstall pii-airlock`)."
+    else:
+        how = (f"The library alone ({CORE}) does not include it: install the full "
+               f"pii-airlock (`pip install pii-airlock`), or `pip install '{CORE}[all]'`.")
+    return f"{needed_for} needs {package}, which is missing from this installation.\n{how}"
 
 
 def reinstall(install: Install, python: str | None = None) -> tuple[str, ...] | None:

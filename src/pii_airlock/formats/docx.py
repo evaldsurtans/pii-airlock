@@ -81,7 +81,7 @@ class DocxHandler(Handler):
         try:
             import docx
         except ImportError as exc:  # pragma: no cover - depends on install
-            raise MissingExtra("docx", "python-docx") from exc
+            raise MissingExtra("python-docx") from exc
 
         assert isinstance(self.raw, (bytes, bytearray))
         try:

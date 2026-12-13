@@ -16,7 +16,7 @@ import hashlib
 import hmac
 import os
 
-from .errors import AirlockError
+from .errors import AirlockError, MissingDependency
 
 MAGIC = b"PIIMAP\x01\n"
 _NONCE_LEN = 12
@@ -29,11 +29,8 @@ class MappingDecryptError(AirlockError, ValueError):
 def _aesgcm(key: bytes):
     try:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    except ImportError:  # pragma: no cover - cryptography is a core dependency
-        raise RuntimeError(
-            "mapping_encryption needs the 'cryptography' package "
-            "(pip install cryptography), or set `mapping_encryption: false`."
-        ) from None
+    except ImportError:
+        raise MissingDependency("cryptography", "An encrypted mapping file") from None
     return AESGCM(key)
 
 
@@ -59,11 +56,12 @@ def seal(plain: bytes, key: bytes) -> bytes:
 
 
 def unseal(blob: bytes, key: bytes) -> bytes:
+    aesgcm = _aesgcm(key)  # first: it explains a missing cryptography
     from cryptography.exceptions import InvalidTag
 
     body = blob[len(MAGIC):]
     try:
-        return _aesgcm(key).decrypt(body[:_NONCE_LEN], body[_NONCE_LEN:], MAGIC)
+        return aesgcm.decrypt(body[:_NONCE_LEN], body[_NONCE_LEN:], MAGIC)
     except InvalidTag:
         raise MappingDecryptError(
             "cannot decrypt the mapping file: wrong key (was token.key replaced or "

@@ -55,11 +55,11 @@ def _require_deps():
         import httpx  # noqa: F401
         import starlette  # noqa: F401
         import uvicorn  # noqa: F401
-    except ModuleNotFoundError as exc:  # pragma: no cover - import guard
-        raise SystemExit(
-            "The gateway's libraries (httpx, starlette, uvicorn) are missing from this "
-            "installation.\nReinstall pii-airlock (e.g. `pipx reinstall pii-airlock`)."
-        ) from exc
+    except ModuleNotFoundError as exc:
+        from .install_info import missing_dependency
+
+        raise SystemExit(missing_dependency(exc.name or "httpx, starlette and uvicorn",
+                                            "The gateway")) from exc
 
 
 def _is_generation_endpoint(adapter, path: str) -> bool:

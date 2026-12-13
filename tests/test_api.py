@@ -24,6 +24,7 @@ from pii_airlock import (
 )
 from pii_airlock import token_key as token_key_mod
 from pii_airlock.daemon import DaemonError
+from pii_airlock.errors import MissingDependency
 from pii_airlock.formats.base import MissingExtra, Unreadable
 from pii_airlock.mapping import AmbiguousRestore
 from pii_airlock.mapping_crypto import MappingDecryptError
@@ -164,7 +165,7 @@ def test_a_wrong_argument_type_raises_type_error(call):
 @pytest.mark.parametrize("error,base", [
     (PolicyBlocked, Exception), (ModelNotAvailable, RuntimeError), (PolicyError, ValueError),
     (MappingDecryptError, ValueError), (AmbiguousRestore, ValueError), (Unreadable, ValueError),
-    (MissingExtra, RuntimeError), (DaemonError, RuntimeError),
+    (MissingExtra, RuntimeError), (MissingDependency, RuntimeError), (DaemonError, RuntimeError),
 ])
 def test_every_error_is_an_airlock_error_and_keeps_its_base(error, base):
     assert issubclass(error, AirlockError) and issubclass(error, base)
