@@ -358,7 +358,7 @@ class FakeProvider(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def log_message(self, *args: object) -> None:  # quiet
+    def log_message(self, format: str, *args: object) -> None:  # quiet
         pass
 
 
@@ -432,7 +432,8 @@ def gateway_checks(kit: Kit) -> tuple[list[tuple[str, Callable[[], str]]], Calla
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    # No docstring under `python -OO`.
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--keep", action="store_true", help="keep the temporary folder")
     parser.add_argument("--cli", help="the pii-airlock to test (default: the one on PATH)")
     args = parser.parse_args()
