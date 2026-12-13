@@ -58,6 +58,15 @@ const tools: Tool[] = [
     linkText: 'Cursor details',
   },
   {
+    id: 'python',
+    label: 'Python',
+    intro: 'Call it from your own code, then restore the answer:',
+    code: 'from pii_airlock import anonymize, restore\n\nresult = anonymize("Call Jean Dupont")\nreply = ask_the_model(result.text)\nprint(restore(reply, result.mapping))',
+    lang: 'python',
+    link: '/use/python-library',
+    linkText: 'Use it from Python',
+  },
+  {
     id: 'file',
     label: 'A file or text',
     intro: 'Clean it by hand, paste anywhere, restore the answer:',

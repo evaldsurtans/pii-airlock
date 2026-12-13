@@ -94,6 +94,7 @@ export default defineConfig({
           { text: 'Claude Code', link: '/use/claude-code' },
           { text: 'GitHub Copilot', link: '/use/copilot' },
           { text: 'Other AI apps and SDKs', link: '/use/gateway' },
+          { text: 'Use it from Python', link: '/use/python-library' },
         ],
       },
       {

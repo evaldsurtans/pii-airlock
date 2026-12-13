@@ -48,6 +48,11 @@ One command on every system. uv downloads Python 3.14 if you do not have it:
 Then set up your project with `pii-airlock init`. This installs everything: the command-line tools, the hooks, the
 gateway, and Word and PDF support.
 
+::: tip From your own Python code
+To `import pii_airlock` in a program, install it in that program's environment instead:
+`pip install pii-airlock`. See [Use it from Python](/use/python-library).
+:::
+
 ::: warning Why Python 3.14 on macOS and Windows
 Homebrew's default Python, and the newest one on python.org, is now 3.15. spaCy, which pii-airlock uses to spot
 names, cannot load a model on Python 3.15 yet, so the commands above ask for 3.14. On Linux the system Python

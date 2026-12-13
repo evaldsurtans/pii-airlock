@@ -9,6 +9,7 @@ Find the tool you use in the table, then follow its quick start. Each "In depth"
 | **Copilot Chat** in VS Code with my own API key | [Gateway quick start](/guide/quick-start-gateway) | [GitHub Copilot](/use/copilot#chat-in-vs-code) |
 | **Cursor**, **Continue**, **Aider**, **Codex CLI** | [Gateway quick start](/guide/quick-start-gateway) | [Other AI apps and SDKs](/use/gateway) |
 | My own script using the **OpenAI**, **Anthropic** or **Gemini** SDK | [Gateway quick start](/guide/quick-start-gateway) | [Other AI apps and SDKs](/use/gateway) |
+| My own **Python** code that should choose what is cleaned (a pipeline, a notebook) | [Use it from Python](/use/python-library) | |
 | A **file or some text** I want to clean by hand | [Clean a file or some text](/use/files-and-text) | |
 | **ChatGPT.com**, **claude.ai** or other websites and phone apps | Not supported | See below |
 

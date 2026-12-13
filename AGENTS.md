@@ -12,6 +12,7 @@ leaves the machine and restores the originals in the reply. Python package `pii_
 
 | Path | Role |
 |---|---|
+| `pii_airlock/__init__.py`, `_api.py`, `errors.py` | Python API. Only the names in `__all__` are public (semver): keep that list small |
 | `pii_airlock/engine.py`, `recognizers.py`, `gliner_backend.py` | Detection (Presidio, spaCy, GLiNER, built-in checksum recognizers) |
 | `pii_airlock/mapping*.py`, `token_key.py`, `surrogates.py` | Placeholders, mapping storage, encryption |
 | `pii_airlock/payload.py`, `proxy.py` | Gateway and provider adapters (OpenAI, Anthropic, Gemini) |

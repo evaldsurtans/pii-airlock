@@ -16,11 +16,13 @@ import hashlib
 import hmac
 import os
 
+from .errors import AirlockError
+
 MAGIC = b"PIIMAP\x01\n"
 _NONCE_LEN = 12
 
 
-class MappingDecryptError(ValueError):
+class MappingDecryptError(AirlockError, ValueError):
     """The file is encrypted and cannot be opened with this key."""
 
 

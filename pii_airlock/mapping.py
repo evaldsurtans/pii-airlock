@@ -19,12 +19,19 @@ import hmac
 import json
 import re
 import secrets
+import threading
 from collections.abc import Callable, Iterable
+from functools import wraps
 from itertools import count
 from pathlib import Path
+from typing import Any, Concatenate, ParamSpec, TypeVar
 
 from . import atomic, mapping_crypto
 from . import surrogates as fakes
+from .errors import AirlockError
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
 
 # Matches any token this module mints, e.g. <PERSON_1>, <EMAIL_ADDRESS_12>.
 TOKEN_RE = re.compile(r"<([A-Z][A-Z0-9_]*)_(\d+)>")
@@ -50,10 +57,23 @@ def _name_words(value: str) -> list[str]:
     return [w for w in value.split() if w.rstrip(".").casefold() not in _PARTICLES]
 
 
+def _locked(
+    method: Callable[Concatenate[Mapping, _P], _R],
+) -> Callable[Concatenate[Mapping, _P], _R]:
+    """Run `method` holding the mapping's lock: one mapping may serve several threads."""
+    @wraps(method)
+    def locked(self: Mapping, *args: _P.args, **kwargs: _P.kwargs) -> _R:
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return locked
+
+
 class Mapping:
-    """Bidirectional, deterministic store of value <-> token pairs."""
+    """Bidirectional, deterministic store of value <-> token pairs. Thread-safe."""
 
     def __init__(self, key: bytes | None = None, *, surrogates: bool = False) -> None:
+        # Reentrant: the Python API holds it for a whole scrub, which calls the methods.
+        self._lock = threading.RLock()
         # None: sequential tokens; else the HMAC key for stable ones.
         self._key = key
         # value -> token. Keyed by value alone: the same string tagged PERSON in
@@ -81,6 +101,7 @@ class Mapping:
         self._words: set[str] = set()
         self._restore_rx: re.Pattern | None = None
 
+    @_locked
     def reserve(self, text: str) -> None:
         """Never mint tokens (or fakes) that already appear literally in `text`.
 
@@ -91,6 +112,7 @@ class Mapping:
         if self._surrogates:
             self._words.update(w.strip(".-") for w in _WORD_RE.findall(text.casefold()))
 
+    @_locked
     def learn(self, values: Iterable[tuple[str, str]], texts: Iterable[str] = ()) -> None:
         """Prepare fakes for (entity, value) pairs found ahead of scrubbing.
 
@@ -110,6 +132,7 @@ class Mapping:
             if entity == "PERSON" and len(_name_words(value)) > 1:
                 self._person_fake(value)
 
+    @_locked
     def token_for(self, entity_type: str, value: str) -> str:
         """Return the existing token for this value, or mint the next one."""
         existing = self._value_to_token.get(value)
@@ -223,6 +246,7 @@ class Mapping:
             self._restore_rx = re.compile(f"(?:{ANY_TOKEN_RE.pattern}){fake_rx}")
         return self._restore_rx
 
+    @_locked
     def restore(self, text: str, escape: Callable[[str], str] | None = None) -> str:
         """Replace every known token (and fake) in `text` with its original value.
 
@@ -241,6 +265,7 @@ class Mapping:
 
         return self._pattern().sub(sub, text)
 
+    @_locked
     def hold_back(self, text: str) -> int:
         """Length of the tail of `text` that may be the start of a fake.
 
@@ -259,6 +284,7 @@ class Mapping:
                 return k
         return 0
 
+    @_locked
     def items(self) -> list[tuple[str, str]]:
         """(entity_type, value) for every value minted so far."""
         out = []
@@ -275,16 +301,48 @@ class Mapping:
     def __len__(self) -> int:
         return len(self._token_to_value)
 
+    def __repr__(self) -> str:  # never the values: a repr ends up in logs
+        return f"<Mapping: {len(self)} values>"
+
     # --- persistence -----------------------------------------------------
 
-    def to_dict(self) -> dict:
+    @_locked
+    def to_dict(self) -> dict[str, Any]:
+        """A JSON-ready copy, holding the real values: keep it as secret as they are.
+
+        The key is not in it: give `from_dict` the same `key` and `surrogates` again.
+        """
         return {
             "version": 2,
-            "tokens": self._token_to_value,
-            "entities": self._entities,
-            "fakes": self._fakes,
-            "counters": self._counters,
+            "tokens": dict(self._token_to_value),
+            "entities": dict(self._entities),
+            "fakes": dict(self._fakes),
+            "counters": dict(self._counters),
         }
+
+    @classmethod
+    def from_dict(
+        cls, data: dict[str, Any], *, key: bytes | None = None, surrogates: bool = False
+    ) -> Mapping:
+        """The mapping `to_dict` gave, to restore text or keep anonymizing with it.
+
+        Pass the `key` and `surrogates` the mapping was made with, or new values get
+        placeholders of another kind. With surrogates, a new name may get fake parts
+        other than those an earlier name with the same parts got.
+        """
+        sections = ("tokens", "entities", "fakes", "counters")
+        if not isinstance(data, dict) or data.get("version") not in (1, 2) or not all(
+            isinstance(data.get(name, {}), dict) for name in sections
+        ):
+            raise ValueError("not a pii-airlock mapping (expected Mapping.to_dict() output)")
+        m = cls(key, surrogates=surrogates)
+        m._token_to_value = dict(data.get("tokens", {}))
+        m._entities = dict(data.get("entities", {}))
+        m._fakes = dict(data.get("fakes", {}))
+        m._counters = dict(data.get("counters", {}))
+        for token, value in m._token_to_value.items():
+            m._value_to_token.setdefault(value, token)
+        return m
 
     def save(self, path: str | Path, *, encrypt_key: bytes | None = None) -> None:
         """Write the mapping as JSON, owner-only; encrypted when `encrypt_key` is given.
@@ -310,18 +368,10 @@ class Mapping:
                     f"{path} is encrypted: it can only be read by the gateway's mapping store"
                 )
             raw = mapping_crypto.unseal(raw, encrypt_key)
-        data = json.loads(raw.decode("utf-8"))
-        m = cls()
-        m._token_to_value = dict(data.get("tokens", {}))
-        m._entities = dict(data.get("entities", {}))
-        m._fakes = dict(data.get("fakes", {}))
-        m._counters = dict(data.get("counters", {}))
-        for token, value in m._token_to_value.items():
-            m._value_to_token.setdefault(value, token)
-        return m
+        return cls.from_dict(json.loads(raw.decode("utf-8")))
 
 
-class AmbiguousRestore(ValueError):
+class AmbiguousRestore(AirlockError, ValueError):
     """Two mappings give one token (or fake) in the text different values."""
 
 

@@ -1,5 +1,7 @@
 import os
 
+import pytest
+
 from pii_airlock.mapping import Mapping
 
 
@@ -124,3 +126,46 @@ def test_merge_for_restore_restores_surrogate_names():
     fake = m.token_for("PERSON", "Jean Dupont")
     text = f"Write to {fake} today."
     assert merge_for_restore({"a": m}, text).restore(text) == "Write to Jean Dupont today."
+
+
+KEY = bytes(range(32))
+
+
+def test_to_dict_is_a_copy():
+    m = Mapping()
+    m.token_for("PERSON", "Jean Dupont")
+    m.to_dict()["tokens"]["<PERSON_1>"] = "Someone Else"
+    assert m.restore("<PERSON_1>") == "Jean Dupont"
+
+
+@pytest.mark.parametrize("key,surrogates", [(None, False), (KEY, False), (KEY, True)],
+                         ids=["numbered", "stable", "surrogates"])
+def test_from_dict_restores_and_keeps_minting_like_the_original(key, surrogates):
+    m = Mapping(key, surrogates=surrogates)
+    placeholder = m.token_for("PERSON", "Jean Dupont")
+    rebuilt = Mapping.from_dict(m.to_dict(), key=key, surrogates=surrogates)
+    assert rebuilt.restore(f"Hello {placeholder}") == "Hello Jean Dupont"
+    assert rebuilt.token_for("PERSON", "Jean Dupont") == placeholder
+    assert rebuilt.token_for("EMAIL_ADDRESS", "marie@example.com") == \
+        m.token_for("EMAIL_ADDRESS", "marie@example.com")
+
+
+def test_from_dict_reads_a_version_1_mapping():
+    rebuilt = Mapping.from_dict({"version": 1, "tokens": {"<PERSON_1>": "Jean Dupont"},
+                                 "counters": {"PERSON": 1}})
+    assert rebuilt.restore("<PERSON_1>") == "Jean Dupont"
+    assert rebuilt.token_for("PERSON", "Marie Curie") == "<PERSON_2>"
+
+
+@pytest.mark.parametrize("data", [
+    {}, {"version": 3, "tokens": {}}, {"version": 2, "tokens": ["<PERSON_1>"]}, ["version", 2],
+], ids=["no-version", "unknown-version", "tokens-not-a-mapping", "not-a-dict"])
+def test_from_dict_refuses_what_is_not_a_mapping(data):
+    with pytest.raises(ValueError, match="not a pii-airlock mapping"):
+        Mapping.from_dict(data)
+
+
+def test_repr_shows_no_value():
+    m = Mapping()
+    m.token_for("PERSON", "Jean Dupont")
+    assert "Jean" not in repr(m) and repr(m) == "<Mapping: 1 values>"

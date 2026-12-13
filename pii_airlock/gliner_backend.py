@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
+from .errors import ModelNotAvailable
+
 # GLiNER label -> Presidio entity. NER entities only: patterns cover the rest.
 LABELS: dict[str, str] = {
     "person": "PERSON",
@@ -94,7 +96,7 @@ def require() -> None:
     try:
         import gliner  # noqa: F401
     except ImportError:
-        raise RuntimeError(
+        raise ModelNotAvailable(
             "ner_backend: gliner needs the GLiNER package: "
             "pip install 'pii-airlock[gliner]' (or pipx inject pii-airlock gliner)"
         ) from None

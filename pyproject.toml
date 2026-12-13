@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Security",
     "Topic :: Text Processing",
+    "Typing :: Typed",
 ]
 dependencies = [
     "presidio-analyzer>=2.2",

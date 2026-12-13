@@ -12,12 +12,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from ..errors import AirlockError
+
 Scrubber = Callable[[str], str]
 #: (entity_type, value) -> token; replaces a whole value known to be PII
 Tokenizer = Callable[[str, str], str]
 
 
-class MissingExtra(RuntimeError):
+class MissingExtra(AirlockError, RuntimeError):
     """Raised when a format's library is missing (a core dependency: a broken install)."""
 
     def __init__(self, extra: str, package: str) -> None:
@@ -28,7 +30,7 @@ class MissingExtra(RuntimeError):
         )
 
 
-class Unreadable(ValueError):
+class Unreadable(AirlockError, ValueError):
     """The file is not the format its handler reads (corrupt, or another format renamed).
     The message never quotes the file: a parser's error can hold its content."""
 

@@ -330,6 +330,12 @@ def _read_untrusted(path: Path) -> tuple[dict[str, Any], list[str]]:
     return good, broken
 
 
+def default_config() -> Config:
+    """The settings pii-airlock ships with (config.default.yaml), and nothing else: no
+    user or project file is read. The Python API starts from these."""
+    return Config().merged_with(_read_yaml(_DEFAULT_FILE))
+
+
 def load_config(
     overrides: dict[str, Any] | None = None, cwd: str | Path | None = None
 ) -> Config:
@@ -338,8 +344,7 @@ def load_config(
     `cwd` is where to look for the project home (it, or a parent; defaults to the
     current directory). Hooks pass the directory the harness reports.
     """
-    cfg = Config().merged_with(_read_yaml(_DEFAULT_FILE))
-    cfg = cfg.merged_with(_read_settings(USER_FILE))
+    cfg = default_config().merged_with(_read_settings(USER_FILE))
     project = find_project(cwd)
     if project is not None and is_trusted(project):
         cfg = cfg.merged_with(_read_settings(config_path(project)))
