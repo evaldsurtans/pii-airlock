@@ -829,7 +829,9 @@ def _build_registry(languages: list[str], nlp_engine):
     language would otherwise lose email/phone/IBAN/credit-card detection.
     """
     from presidio_analyzer import RecognizerRegistry
-    from presidio_analyzer.predefined_recognizers import CreditCardRecognizer
+    from presidio_analyzer.predefined_recognizers import CreditCardRecognizer, EmailRecognizer
+
+    from .offline_email import OfflineEmailRecognizer
 
     registry = RecognizerRegistry(supported_languages=languages)
     registry.load_predefined_recognizers(languages=languages, nlp_engine=nlp_engine)
@@ -838,6 +840,9 @@ def _build_registry(languages: list[str], nlp_engine):
     # 10-digit number passes the UK_NHS checksum 1 time in 11 (timestamps, ids).
     registry.recognizers = [r for r in registry.recognizers
                             if not {"IT_VAT_CODE", "UK_NHS"} & set(r.supported_entities)]
+    # Presidio's email check would download the public suffix list (offline_email.py).
+    registry.recognizers = [OfflineEmailRecognizer.replacing(r) if type(r) is EmailRecognizer
+                            else r for r in registry.recognizers]
     have_cc = {
         r.supported_language for r in registry.recognizers
         if isinstance(r, CreditCardRecognizer)
