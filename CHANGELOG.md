@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
+pii-airlock can now be used as a Python library: `from pii_airlock import anonymize, restore`,
+and installed alone with `pip install pii-airlock-core`. The command, the hooks, the gateway and
+your settings work as before, and `pip install pii-airlock`, pipx and Homebrew still install
+everything. Detection no longer makes any network request (see Security).
+
 ### Added
 
 - A Python API: `from pii_airlock import anonymize, restore`, and `Airlock` for your own
@@ -833,7 +840,8 @@ then, your installed models stand in. On Python 3.15, reinstall on 3.14 first:
   `install-hook`.
 - Config override chain: bundled defaults → user → project → CLI flags.
 
-[Unreleased]: https://github.com/matinfo-tech/pii-airlock/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/matinfo-tech/pii-airlock/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/matinfo-tech/pii-airlock/compare/v0.10.0...v1.0.0
 [0.10.0]: https://github.com/matinfo-tech/pii-airlock/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/matinfo-tech/pii-airlock/compare/v0.9.1...v0.9.2
