@@ -7,6 +7,9 @@ Detected from the running environment, without calling any package manager:
 - uv: the tool environment holds ``uv-receipt.toml``;
 - development checkout: the package is installed in editable mode;
 - anything else is a plain ``pip`` install into ``sys.prefix``.
+
+Two distributions: ``pii-airlock-core`` holds the code (the library), and ``pii-airlock``
+adds the command and everything it needs. A library-only install has the first alone.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PACKAGE = "pii-airlock"
+CORE = "pii-airlock-core"
 _PYPI_URL = f"https://pypi.org/pypi/{PACKAGE}/json"
 
 
@@ -31,11 +35,11 @@ class Install:
 
 
 def _editable() -> bool:
-    """Installed with `pip install -e`, or run straight from a source tree."""
+    """The code is installed with `pip install -e`, or run straight from a source tree."""
     from importlib.metadata import PackageNotFoundError, distribution
 
     try:
-        direct_url = distribution(PACKAGE).read_text("direct_url.json")
+        direct_url = distribution(CORE).read_text("direct_url.json")
     except PackageNotFoundError:
         return True
     if not direct_url:
@@ -51,7 +55,8 @@ def detect(prefix: Path | None = None, editable: bool | None = None) -> Install:
     editable = _editable() if editable is None else editable
     pip = (sys.executable, "-m", "pip")
     if editable:
-        return Install("dev", "development checkout", prefix, None, (*pip, "uninstall", PACKAGE))
+        return Install("dev", "development checkout", prefix, None,
+                       (*pip, "uninstall", PACKAGE, CORE))
     if "Cellar" in prefix.parts:
         return Install("homebrew", "Homebrew", prefix,
                        ("brew", "upgrade", PACKAGE), ("brew", "uninstall", PACKAGE))
@@ -61,8 +66,30 @@ def detect(prefix: Path | None = None, editable: bool | None = None) -> Install:
     if (prefix / "uv-receipt.toml").is_file():
         return Install("uv", "uv tool", prefix,
                        ("uv", "tool", "upgrade", PACKAGE), ("uv", "tool", "uninstall", PACKAGE))
+    # pip leaves dependencies behind: name the library too, it is ours.
     return Install("pip", "pip", prefix,
-                   (*pip, "install", "--upgrade", PACKAGE), (*pip, "uninstall", PACKAGE))
+                   (*pip, "install", "--upgrade", PACKAGE), (*pip, "uninstall", PACKAGE, CORE))
+
+
+def has_command() -> bool:
+    """Whether the `pii-airlock` distribution is installed, not only the library."""
+    from importlib.metadata import PackageNotFoundError, distribution
+
+    try:
+        distribution(PACKAGE)
+    except PackageNotFoundError:
+        return False
+    return True
+
+
+def missing_dependency(package: str, needed_for: str) -> str:
+    """What to say when `needed_for` cannot run because `package` is not installed."""
+    if has_command():  # the full install, broken
+        how = "Reinstall pii-airlock (e.g. `pipx reinstall pii-airlock`)."
+    else:
+        how = (f"The library alone ({CORE}) does not include it: install the full "
+               f"pii-airlock (`pip install pii-airlock`), or `pip install '{CORE}[all]'`.")
+    return f"{needed_for} needs {package}, which is missing from this installation.\n{how}"
 
 
 def reinstall(install: Install, python: str | None = None) -> tuple[str, ...] | None:

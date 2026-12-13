@@ -1,0 +1,50 @@
+# The `pii-airlock` command: no code of its own. It installs the library (the root
+# pyproject.toml, `pii-airlock-core`) with everything the command needs, and adds the
+# command. Same version as the library, pinned exactly: the two are released together.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pii-airlock"
+version = "1.0.0"
+description = "Local, reversible PII anonymizer (Microsoft Presidio) for LLM workflows and Claude Code"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "Matinfo", email = "dev@matinfo.tech" }]
+keywords = ["pii", "anonymization", "presidio", "privacy", "llm", "claude-code"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Text Processing",
+]
+dependencies = ["pii-airlock-core[all]==1.0.0"]
+
+[project.optional-dependencies]
+# Multilingual NER (ner_backend: gliner). Pulls PyTorch.
+gliner = ["pii-airlock-core[gliner]==1.0.0"]
+# Kept so that existing install commands (`pii-airlock[proxy]`) still work: all included.
+docx = []
+pdf = []
+proxy = []
+all = []
+
+[project.scripts]
+pii-airlock = "pii_airlock.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/matinfo-tech/pii-airlock"
+Documentation = "https://pii-airlock.matinfo.tech/"
+Issues = "https://github.com/matinfo-tech/pii-airlock/issues"
+Changelog = "https://github.com/matinfo-tech/pii-airlock/blob/main/CHANGELOG.md"
+
+# The wheel holds only metadata and the command's launcher; the package comes from
+# pii-airlock-core.
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

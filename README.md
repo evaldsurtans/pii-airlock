@@ -103,6 +103,8 @@ Works on files too (text, CSV, JSON, Word, PDF): **[Clean a file or text](https:
 
 ### From Python
 
+The library alone, without the command: `pip install pii-airlock-core`.
+
 ```python
 from pii_airlock import anonymize, restore
 

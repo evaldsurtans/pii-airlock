@@ -4,9 +4,12 @@
 # latest release that is at least a week old. Needs uv (https://docs.astral.sh/uv/).
 # Dependabot does not update these files: it bumps one line at a time, which breaks a lock.
 #
-#   ci.txt       the package's dependencies and the dev extra, for every OS and Python 3.11+,
+#   ci.txt       the library's dependencies with the all and dev extras (what the
+#                pii-airlock command installs, and the tools), for every OS and Python 3.11+,
 #                plus hatchling and editables, so the editable install builds without
 #                fetching them (pip install --no-build-isolation)
+#   core.txt     the library alone (pii-airlock-core, no extra), plus hatchling to build it:
+#                the CI job that checks a library-only install
 #   models.txt   the spaCy models the eval jobs use
 #   gliner.txt   ci.txt plus the gliner extra, for the GLiNER eval job only (Linux,
 #                Python 3.14), with PyTorch's CPU build from its own index
@@ -20,7 +23,10 @@ resolve() { uv pip compile --quiet --generate-hashes --exclude-newer "7 days" "$
 compile() { resolve --universal --python-version 3.11 "$@"; }
 
 printf 'hatchling\neditables\n' |
-  compile pyproject.toml - --extra dev -o requirements/ci.txt "$@"
+  compile pyproject.toml - --extra all --extra dev -o requirements/ci.txt "$@"
+
+printf 'hatchling\n' |
+  compile pyproject.toml - -o requirements/core.txt "$@"
 
 base=https://github.com/explosion/spacy-models/releases/download
 for model in en_core_web_sm fr_core_news_sm de_core_news_sm it_core_news_sm \
@@ -35,7 +41,7 @@ printf 'hatchling\neditables\n' |
   resolve --python-version 3.14 --python-platform x86_64-manylinux_2_28 \
     --index-strategy unsafe-best-match --emit-index-url --emit-index-annotation \
     --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple \
-    pyproject.toml - --extra dev --extra gliner -o requirements/gliner.txt "$@"
+    pyproject.toml - --extra all --extra dev --extra gliner -o requirements/gliner.txt "$@"
 
 printf 'build\ntwine\nhatchling\n' |
   compile - -o requirements/release.txt "$@"

@@ -32,6 +32,9 @@ def test_anything_else_is_pip_in_the_running_python(tmp_path):
     found = install_info.detect(tmp_path, editable=False)
     assert found.method == "pip"
     assert found.upgrade == (sys.executable, "-m", "pip", "install", "--upgrade", "pii-airlock")
+    # pip leaves dependencies behind: the library goes too.
+    assert found.remove == (sys.executable, "-m", "pip", "uninstall", "pii-airlock",
+                            "pii-airlock-core")
 
 
 def test_a_development_checkout_has_no_upgrade_command(tmp_path):

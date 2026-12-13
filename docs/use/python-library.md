@@ -8,16 +8,21 @@ code change at all. Use the Python API when you want to choose what is cleaned a
 
 ## Install
 
-Install it in your project's environment, like any library (pipx is for the command, not for imports):
+Install the library in your project's environment, with the two language models it uses by default (English and
+French):
 
 ```bash
-pip install pii-airlock
-pii-airlock download-models    # English and French, once
+pip install pii-airlock-core
+python -m spacy download en_core_web_md
+python -m spacy download fr_core_news_md
 ```
 
-`download-models` stores the models in `~/.local/share/pii-airlock/models`, where the command finds them too.
-Models installed as packages also work (`python -m spacy download en_core_web_md`). It runs on Python 3.11
-to 3.14.
+`pii-airlock-core` is the library alone: no `pii-airlock` command, no gateway, no Word or PDF reading, so fewer
+packages to install. `pip install pii-airlock` gives the same library with all of those. It runs on Python 3.11
+to 3.14, and on an Intel Mac it needs no compiler (the command does, for `cryptography`).
+
+If you also have the command (with pipx, for example), `pii-airlock download-models` stores the models in
+`~/.local/share/pii-airlock/models`, and the library finds them there too: no need to download them twice.
 
 ## Anonymize, then restore
 

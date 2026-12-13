@@ -12,22 +12,18 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ..errors import AirlockError
+from ..errors import AirlockError, MissingDependency
 
 Scrubber = Callable[[str], str]
 #: (entity_type, value) -> token; replaces a whole value known to be PII
 Tokenizer = Callable[[str, str], str]
 
 
-class MissingExtra(AirlockError, RuntimeError):
-    """Raised when a format's library is missing (a core dependency: a broken install)."""
+class MissingExtra(MissingDependency):
+    """A format's library (`package`) is missing."""
 
-    def __init__(self, extra: str, package: str) -> None:
-        super().__init__(
-            f"This format needs {package}, which is missing from this installation.\n"
-            f"Reinstall pii-airlock (e.g. `pipx reinstall pii-airlock`), or "
-            f"`pip install '{package}'`."
-        )
+    def __init__(self, package: str) -> None:
+        super().__init__(package, "This format")
 
 
 class Unreadable(AirlockError, ValueError):

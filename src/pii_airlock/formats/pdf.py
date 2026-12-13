@@ -76,7 +76,7 @@ class PdfHandler(Handler):
             from pdfminer.pdfdocument import PDFDocument
             from pdfminer.pdfparser import PDFParser
         except ImportError as exc:  # pragma: no cover - depends on install
-            raise MissingExtra("pdf", "pdfminer.six") from exc
+            raise MissingExtra("pdfminer.six") from exc
 
         assert isinstance(self.raw, (bytes, bytearray))
         try:

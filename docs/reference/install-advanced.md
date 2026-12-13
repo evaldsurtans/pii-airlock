@@ -72,9 +72,19 @@ itself, so use pipx or Homebrew first. See [Claude Code](/use/claude-code).
 
 ## Install the newest unreleased version
 
-```bash
-pipx install git+https://github.com/matinfo-tech/pii-airlock
+The repository holds two projects: the library (`pii-airlock-core`) at its root, and the command (`pii-airlock`) in
+`app/`. The command requires the library at exactly the same version, so install both from the repository:
+
+::: code-group
+```bash [pipx]
+pipx install --preinstall "pii-airlock-core[all] @ git+https://github.com/matinfo-tech/pii-airlock" \
+  "pii-airlock @ git+https://github.com/matinfo-tech/pii-airlock#subdirectory=app"
 ```
+```bash [uv]
+uv tool install --with "pii-airlock-core[all] @ git+https://github.com/matinfo-tech/pii-airlock" \
+  "pii-airlock @ git+https://github.com/matinfo-tech/pii-airlock#subdirectory=app"
+```
+:::
 
 ## Supported platforms
 

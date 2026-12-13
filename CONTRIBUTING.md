@@ -9,11 +9,18 @@ are welcome: bug reports, docs, new language configs, and new provider adapters.
 git clone https://github.com/matinfo-tech/pii-airlock
 cd pii-airlock
 python -m venv .venv && . .venv/bin/activate    # Windows: .venv\Scripts\activate
-pip install -e ".[dev,all]"
+pip install -e ".[dev,all]" -e ./app
 ```
 
 The code lives in `src/pii_airlock/`, so tests import the installed package, as users get it, not the
 folder you are in. The editable install keeps it up to date with your edits.
+
+The repository builds two distributions with one version. The root `pyproject.toml` is `pii-airlock-core`: the
+library and what detection needs, with an `all` extra for the rest (command line, gateway, Word, PDF, encrypted
+mappings). `app/` is `pii-airlock`: no code, it depends on `pii-airlock-core[all]` at the same version and adds the
+`pii-airlock` command. A package only the command needs goes in the `all` extra, imported inside the function that
+uses it, with a clear message when it is missing (`errors.MissingDependency`). `app/README.md` and `app/LICENSE`
+are copies of the root files (a test checks).
 
 ## Before you open a PR
 
@@ -46,15 +53,19 @@ an old folder), recreate it:
 rm -rf .venv
 python3 -m venv .venv
 .venv/bin/python -m pip install -U pip
-.venv/bin/python -m pip install -e '.[dev]'
-``` CI runs them on Linux (Python 3.11–3.14) and on macOS + Windows.
+.venv/bin/python -m pip install -e '.[dev,all]' -e ./app
+```
 
-- Releases: bump the version in `pyproject.toml`, `src/pii_airlock/__init__.py` **and**
-  `plugins/pii-airlock/.claude-plugin/plugin.json` (a test checks all three).
-- Before a release, install from `main` on a clean macOS, Linux and Windows machine
-  (`pipx install git+https://github.com/matinfo-tech/pii-airlock@main`), follow the quick
-  start, then run `python scripts/smoke.py` there and compare the reports. CI runs the same
-  script in the end-to-end tests (`tests/e2e/test_smoke_kit.py`), weekly on Windows and macOS.
+- Releases: bump the version in `pyproject.toml`, `app/pyproject.toml` (its version and the two
+  `pii-airlock-core==` pins), `src/pii_airlock/__init__.py` **and**
+  `plugins/pii-airlock/.claude-plugin/plugin.json` (tests check all four). The release
+  workflow publishes `pii-airlock-core` first, then `pii-airlock`.
+- Before a release, install from `main` on a clean macOS, Linux and Windows machine (both
+  projects, see [Install the newest unreleased version](https://pii-airlock.matinfo.tech/reference/install-advanced#install-the-newest-unreleased-version)),
+  follow the quick start, then run `python scripts/smoke.py` there and compare the reports.
+  CI runs the same script in the end-to-end tests (`tests/e2e/test_smoke_kit.py`), weekly on
+  Windows and macOS. A library-only install is checked by `scripts/library_check.py` (the
+  `library only` CI job).
 - Detection changes: run `python -m tests.eval.run_eval -v` (needs `en_core_web_sm`,
   `fr_core_news_sm`, `de_core_news_sm` and `it_core_news_sm`) and add a labeled case to `tests/eval/corpus.jsonl`; CI gates on it.
   CI also gates the default install, with floors just under its measured numbers:
