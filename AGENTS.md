@@ -53,6 +53,12 @@ cd docs && npm ci && npm run build   # build the docs site, must pass when docs 
 - Match the surrounding style: type hints, `from __future__ import annotations`, small focused modules.
 - Conventional commit subjects (`feat:`, `fix:`, `docs:`), one logical change per commit.
 
+## Tooling precedence
+
+This file overrides any skill's tooling recommendations (including modern-python).
+Do not migrate build backend, lockfile format, type checker, dependency layout,
+or project layout unless explicitly asked. Planned migrations are tracked in issues.
+
 ## Adding a provider adapter
 
 Implement a `PayloadAdapter` in `pii_airlock/payload.py`: `scrub_request` (where user text lives in the request) and
