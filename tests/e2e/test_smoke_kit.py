@@ -26,7 +26,10 @@ def test_the_smoke_kit_passes_on_this_checkout():
     exe = "pii-airlock.exe" if sys.platform == "win32" else "pii-airlock"
     cli = Path(sysconfig.get_path("scripts")) / exe
     if not cli.is_file():
-        pytest.skip("pii-airlock is not installed here (pip install -e .)")
+        missing = "the pii-airlock command is not installed here (pip install -e . -e ./app)"
+        if os.environ.get("CI"):  # CI installs it: a missing command is a broken setup
+            pytest.fail(missing)
+        pytest.skip(missing)
     if not _installed(MODEL_SETS["shipped"]):  # the kit runs the default settings
         pytest.skip("the default models are not installed")
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}  # this checkout, whatever is installed

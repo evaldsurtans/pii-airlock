@@ -1,16 +1,49 @@
-"""A library-only install (pii-airlock-core without its `all` extra): a feature that needs a
-package it lacks says how to install it."""
+"""The two distributions: pii-airlock-core (the library, the root pyproject.toml) and
+pii-airlock (app/: the command, everything it needs, no code of its own)."""
 
 from __future__ import annotations
 
 import sys
+import tomllib
+from pathlib import Path
 
 import pytest
 
-from pii_airlock import install_info, mapping_crypto, proxy
+from pii_airlock import __version__, install_info, mapping_crypto, proxy
 from pii_airlock.errors import AirlockError
 from pii_airlock.formats.docx import DocxHandler
 from pii_airlock.formats.pdf import PdfHandler
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+APP = tomllib.loads((ROOT / "app" / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+
+
+def test_the_command_pins_the_library_at_its_own_version():
+    assert CORE["name"] == "pii-airlock-core" and APP["name"] == "pii-airlock"
+    assert CORE["version"] == APP["version"] == __version__
+    assert APP["dependencies"] == [f"pii-airlock-core[all]=={__version__}"]
+    assert APP["optional-dependencies"]["gliner"] == [f"pii-airlock-core[gliner]=={__version__}"]
+
+
+def test_only_the_command_distribution_installs_the_command():
+    assert "scripts" not in CORE
+    assert APP["scripts"] == {"pii-airlock": "pii_airlock.cli:app"}
+
+
+def test_old_install_commands_still_resolve():
+    # `pip install 'pii-airlock[proxy]'` from older docs: empty, everything is included.
+    for extra in ("all", "docx", "pdf", "proxy"):
+        assert APP["optional-dependencies"][extra] == []
+
+
+@pytest.mark.parametrize("name", ["README.md", "LICENSE"])
+def test_the_command_ships_the_same_readme_and_license(name):
+    # A copy, not a symlink: an sdist would hold the link, not the file.
+    assert (ROOT / "app" / name).read_bytes() == (ROOT / name).read_bytes()
+
+
+# --- a library-only install: a clear message, not a traceback ------------------------
 
 
 def _uninstalled(monkeypatch, *packages: str) -> None:
