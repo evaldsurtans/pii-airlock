@@ -70,6 +70,7 @@ export default defineConfig({
         text: 'Start here',
         items: [
           { text: 'What is pii-airlock?', link: '/guide/what-is-it' },
+          { text: 'How it compares', link: '/guide/compared' },
           { text: 'Pick your setup', link: '/use/pick-your-setup' },
           { text: 'Install', link: '/guide/install' },
           { text: 'Quick start (5 minutes)', link: '/guide/quick-start' },
@@ -95,6 +96,7 @@ export default defineConfig({
           { text: 'Claude Code', link: '/use/claude-code' },
           { text: 'GitHub Copilot', link: '/use/copilot' },
           { text: 'Other AI apps and SDKs', link: '/use/gateway' },
+          { text: 'Chat websites (browser extension)', link: '/use/browser-extension' },
         ],
       },
       {

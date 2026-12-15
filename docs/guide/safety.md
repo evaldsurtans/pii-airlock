@@ -33,7 +33,8 @@ Specific gaps:
   (a scanned page). Pictures on a PDF page that has text are not read.
 - **Output of tools** such as the result of `cat file` is not seen by hooks. The gateway does cover it.
 - **Copilot's default models and inline suggestions** cannot be protected at all.
-- **Websites and mobile apps** cannot be pointed at the gateway.
+- **Websites and mobile apps** cannot be pointed at the gateway. For chat websites, see the
+  [browser extension](/use/browser-extension).
 - **Claude's `thinking` blocks** are signed, so they are neither cleaned nor restored.
 - **Word files:** formatting inside changed paragraphs is lost (they are rewritten as a single run). **PDFs:** you get text out, not a PDF.
 - **Other gateway endpoints** that carry a body are refused unless you list them in `passthrough_paths`.

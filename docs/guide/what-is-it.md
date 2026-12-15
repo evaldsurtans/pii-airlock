@@ -34,6 +34,8 @@ You can read more in [Placeholders explained](/customize/placeholders).
 - **Not a cloud service.** Nothing is uploaded to pii-airlock's authors. Detection runs on your machine.
 - **Not an AI itself.** It does not answer questions. It only protects what you send to the AI you already use.
 
+Already using Presidio, LangChain or LiteLLM? See [How it compares](/guide/compared).
+
 ## Ways to use it
 
 The `pii-airlock` command has two modes: **hooks** (checkpoints inside Claude Code and Copilot that stop you

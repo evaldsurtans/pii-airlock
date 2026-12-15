@@ -209,6 +209,48 @@ def test_check_reports_a_model_that_does_not_load(monkeypatch, tmp_path):
     assert "not installed" in models.check("xx_missing_model")
 
 
+def _model_needing(tmp_path, *requirements: str) -> str:
+    """A model directory whose meta.json asks for `requirements` (like en_core_web_trf)."""
+    path = tmp_path / "en_core_web_trf"
+    path.mkdir()
+    (path / "meta.json").write_text(json.dumps(
+        {"lang": "en", "name": "core_web_trf", "version": "3.8.0",
+         "requirements": list(requirements)}))
+    return str(path)
+
+
+def test_check_names_the_package_a_model_needs_instead_of_blaming_python(monkeypatch, tmp_path):
+    import spacy
+
+    def _load(where):
+        raise AssertionError("a model with unmet requirements must not be loaded")
+
+    monkeypatch.setattr(spacy, "load", _load)
+    model = _model_needing(tmp_path, "xx-not-a-real-package>=0.2.2,<1.0.0")
+
+    problem = models.check(model)
+
+    assert "xx-not-a-real-package>=0.2.2,<1.0.0" in problem
+    assert "does not install" in problem and "_md" in problem
+    assert "Python" not in problem and "Reinstall" not in problem
+
+
+def test_an_installed_requirement_is_met_and_a_wrong_version_is_not(tmp_path):
+    from importlib.metadata import version
+
+    installed = version("packaging")
+
+    assert models.unmet_requirements(_model_needing(tmp_path, f"packaging=={installed}")) == []
+    other = tmp_path / "other"
+    other.mkdir()
+    assert models.unmet_requirements(_model_needing(other, "packaging<1")) == ["packaging<1"]
+
+
+def test_a_model_without_requirements_has_no_problem(tmp_path):
+    assert models.requirements_problem(_model_needing(tmp_path)) is None
+    assert models.requirements_problem("xx_missing_model") is None
+
+
 def _store_copy(model: str, version: str = "3.8.0") -> Path:
     lang, _, name = model.partition("_")
     path = models.home() / f"{model}-{version}"

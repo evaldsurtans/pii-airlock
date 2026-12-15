@@ -22,9 +22,17 @@ prompt, 140 ms for 2 KB of text, on a recent laptop).
 Mostly yes. The same person always gets the same placeholder, so it can follow who did what. If a model handles
 `<TOKENS>` badly, try [realistic fakes](/customize/placeholders#style-2-realistic-fakes).
 
+## Why not use Presidio directly?
+
+pii-airlock uses Presidio to find personal data. Presidio leaves the rest to you: placeholders the AI can work
+with, the originals put back in its answer, and the hooks and gateway for your AI tools. See
+[How it compares](/guide/compared), also with LangChain, LiteLLM and cloud services.
+
 ## Can I use it with ChatGPT.com, claude.ai or a phone app?
 
-Not through the gateway. For those, [clean the text by hand](/use/files-and-text) before pasting it.
+Not through the gateway. For chat websites in a desktop browser, use the
+[PII Airlock browser extension](/use/browser-extension). For a phone app, [clean the text by hand](/use/files-and-text)
+before pasting it.
 
 ## Which languages work?
 

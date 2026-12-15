@@ -67,6 +67,13 @@ const tools: Tool[] = [
     linkText: 'Use it from Python',
   },
   {
+    id: 'browser',
+    label: 'ChatGPT, claude.ai… (browser)',
+    intro: 'Chat websites have no setting the command can use. Install the PII Airlock browser extension: it replaces personal data in your message before you press send, on ChatGPT, Claude, Gemini, Copilot, Perplexity, Poe, Le Chat and Euria.',
+    link: '/use/browser-extension',
+    linkText: 'The browser extension',
+  },
+  {
     id: 'file',
     label: 'A file or text',
     intro: 'Clean it by hand, paste anywhere, restore the answer:',

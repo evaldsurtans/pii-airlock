@@ -3,6 +3,70 @@
 pii-airlock combines [Microsoft Presidio](https://microsoft.github.io/presidio/), a language model for names, and its own
 checked recognizers. Use these type names with [`pii-airlock action`](/customize/actions).
 
+## How detection works
+
+Every text goes through three layers, all on your machine. None of them makes a network request.
+
+| Layer | What it finds | How |
+|---|---|---|
+| **spaCy**, a language model | People, places and organizations (`PERSON`, `LOCATION`, `ORGANIZATION`) | Reads the words in context. One model per language (`en_core_web_md`, `fr_core_news_md`). |
+| **Presidio Analyzer** | Emails, phone numbers, cards, IBANs, IP addresses and more | Runs spaCy, then its own patterns. A card or an IBAN must also pass its check digit. |
+| **pii-airlock** | National IDs, secrets, and fixes to what the other two get wrong | Its own patterns and rules, listed below. |
+
+### spaCy: names
+
+spaCy finds names that no pattern can describe: `Jean Dupont`, `Geneva`, `Acme SA`. Every configured language
+reads every text, so mixed English and French text works. A model reading text in another language tags ordinary
+words, so from that model pii-airlock keeps only what is shaped like a name.
+
+To use another model or language, see [Add a language](/customize/languages).
+
+### Presidio: the frame and the patterns
+
+[Presidio Analyzer](https://microsoft.github.io/presidio/analyzer/) is Microsoft's open-source PII detection
+framework. pii-airlock uses it to run spaCy and its built-in pattern recognizers, with three changes:
+
+- Its email check would download a list of web domains from the internet: pii-airlock reads the copy that is
+  already installed instead.
+- Its bare `IT_VAT_CODE` and `UK_NHS` patterns fire on phone numbers and timestamps: pii-airlock's own
+  versions, which need a keyword, replace them.
+- Its card check is missing for some languages, French among them: pii-airlock adds it for every language.
+
+pii-airlock does **not** use Presidio Anonymizer, Presidio's tool for replacing what it found. Placeholders,
+fake values and putting the originals back in the reply are pii-airlock's own (see
+[Placeholders explained](/customize/placeholders) and [How it compares](/guide/compared)).
+
+### pii-airlock: what it adds
+
+- **More types.** National IDs checked by their check digit, phone formats and secrets
+  ([below](#extra-recognizers-that-work-in-any-language)).
+- **Fewer false alarms in code.** A path, link, identifier or version is never a name
+  ([Developer content](#developer-content)).
+- **Every mention.** A name found once is replaced everywhere in the text, also its parts (`Dupont` after
+  `Jean Dupont`). When several texts are cleaned together, such as the messages of one request, a value found
+  in one is found in all of them.
+- **Tables and file names.** Cells under a column titled `Name` or `Nom` are names, even when the model reads
+  `Petit` as a word. `Jean_Dupont_CV.pdf` is read as `Jean Dupont CV.pdf`.
+- **Disguised values.** Look-alike letters, escapes, `[at]`, base64 ([Disguised values](#disguised-values)).
+- **Your rules.** The [allow list](/customize/allow-and-deny) removes your own terms; the deny list and your
+  patterns are always found. Then each type gets its [action](/customize/actions).
+
+### Why a name always scores 0.85
+
+Each finding has a score between 0 and 1, and `score_threshold` (0.5 by default) drops findings below it.
+
+A spaCy model gives no confidence for a name: it marks the words as a name, or not. Presidio gives every spaCy
+finding the same score, 0.85. So with spaCy:
+
+- A threshold changes nothing for names, as long as it stays at 0.85 or below.
+- Above 0.85 (`score_thresholds: {PERSON: 0.9}`), it drops **every** name.
+- To find fewer false names, use the [allow list](/customize/allow-and-deny), not a threshold.
+
+Thresholds do work for patterns. A pattern match starts with a score that depends on how specific the pattern
+is, and Presidio raises it when a word such as `phone` or `IBAN` is nearby. With
+[GLiNER](/customize/languages#many-languages-with-one-model-gliner), names get a real score for each finding,
+so a threshold works for them too.
+
 ## Common types
 
 | Type | Examples |

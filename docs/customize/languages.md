@@ -23,7 +23,9 @@ looks like a name is kept from it: the English model would otherwise tag ordinar
 
    `download-models` picks up the new language from your file.
 
-More models: [spaCy models list](https://spacy.io/models).
+More models: [spaCy models list](https://spacy.io/models). The transformer models (`_trf`) need packages
+pii-airlock does not install (`spacy-curated-transformers` and PyTorch), and `doctor` names them. Use the `_md`
+models, or GLiNER below for a larger model.
 
 ## Many languages with one model (GLiNER)
 
