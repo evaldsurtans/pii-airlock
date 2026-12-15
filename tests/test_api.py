@@ -132,6 +132,17 @@ def test_a_missing_model_raises_model_not_available():
         airlock.anonymize("Call Jean Dupont")
 
 
+def test_a_model_needing_a_missing_package_raises_and_names_it(tmp_path):
+    model = tmp_path / "en_core_web_trf"
+    model.mkdir()
+    (model / "meta.json").write_text(
+        '{"lang": "en", "name": "core_web_trf", "version": "3.8.0",'
+        ' "requirements": ["xx-not-a-real-package>=0.2.2"]}')
+    airlock = Airlock(languages=["en"], models={"en": str(model)})
+    with pytest.raises(ModelNotAvailable, match="xx-not-a-real-package"):
+        airlock.anonymize("Call Jean Dupont")
+
+
 def test_a_language_without_a_model_is_refused_up_front():
     with pytest.raises(PolicyError, match="no spaCy model for de"):
         Airlock(languages=["en", "de"])

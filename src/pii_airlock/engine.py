@@ -144,6 +144,10 @@ class ScrubEngine:
                 f"spaCy model(s) not installed: {', '.join(missing)}. "
                 "Run `pii-airlock download-models`, or `python -m spacy download <model>`."
             )
+        unmet = [problem for name in located
+                 if (problem := model_store.requirements_problem(name))]
+        if unmet:
+            raise ModelNotAvailable(" ".join(unmet))
         models = [{**m, "model_name": located[m["model_name"]]} for m in models]
         languages = [m["lang_code"] for m in models]
         provider = NlpEngineProvider(

@@ -155,11 +155,62 @@ def load_failure(exc: BaseException) -> str:
     return f"{what} Reinstall pii-airlock{how}."
 
 
+def _meta_of(where: str) -> dict | None:
+    """The meta.json of what :func:`locate` returned: a model directory or a package."""
+    if Path(where).is_dir():
+        return _meta(Path(where))
+    spec = importlib.util.find_spec(where)
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    return _meta(Path(next(iter(spec.submodule_search_locations))))
+
+
+def unmet_requirements(model: str) -> list[str]:
+    """The packages `model` needs (its meta.json `requirements`) that are not installed.
+
+    The transformer models (`en_core_web_trf`) need `spacy-curated-transformers` and
+    PyTorch, which pii-airlock does not install. spaCy then fails on load with an
+    error that names neither, so this is checked first.
+    """
+    from importlib.metadata import PackageNotFoundError, version
+
+    from packaging.requirements import InvalidRequirement, Requirement
+
+    where = locate(model)
+    meta = _meta_of(where) if where is not None else None
+    unmet = []
+    for text in (meta or {}).get("requirements") or []:
+        try:
+            requirement = Requirement(str(text))
+            installed = version(requirement.name)
+        except InvalidRequirement:
+            continue
+        except PackageNotFoundError:
+            unmet.append(str(text))
+            continue
+        if not requirement.specifier.contains(installed, prereleases=True):
+            unmet.append(str(text))
+    return unmet
+
+
+def requirements_problem(model: str) -> str | None:
+    """What to tell the user when `model` needs packages that are not installed."""
+    unmet = unmet_requirements(model)
+    if not unmet:
+        return None
+    return (f"{model} needs {', '.join(unmet)}, not installed here: pii-airlock does not "
+            "install a model's extra packages. Use a model that needs none, such as the "
+            "`_md` models, or `ner_backend: gliner` for a larger one.")
+
+
 def check(model: str) -> str | None:
     """Load `model` and run it on one sentence: None if it works, else the problem."""
     where = locate(model)
     if where is None:
         return f"{model} is not installed (run `pii-airlock download-models`)"
+    problem = requirements_problem(model)
+    if problem:
+        return problem
     try:
         import spacy
 

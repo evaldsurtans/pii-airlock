@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A spaCy model that needs a package pii-airlock does not install, such as a transformer model
+  (`en_core_web_trf` needs `spacy-curated-transformers`), is reported by name in `doctor` and when
+  detection starts, instead of a spaCy error with advice to reinstall pii-airlock or change Python.
+
 ## [1.1.1] - 2026-12-13
 
 Documentation only: no change to the code, the command or detection. `pii-airlock-core` gets its
