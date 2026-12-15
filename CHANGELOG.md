@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Docs: How it compares, a new page on what pii-airlock adds to Presidio, and how it relates to
+  LangChain's reversible anonymizer, LiteLLM's Presidio guardrail, cloud detection services and an AI
+  provider's privacy terms. What it detects gains How detection works: what spaCy, Presidio and
+  pii-airlock each do, and why a name found by spaCy always scores 0.85.
+- Docs: the PII Airlock browser extension, a separate project for ChatGPT, claude.ai and other chat
+  websites, which the command cannot reach. A card on the home page with its Chrome and Firefox store
+  links, a tab in the setup picker, and a page on how it differs from the command. Pick your setup,
+  the FAQ and Safety and limits point to it.
+
 ### Fixed
 
 - A spaCy model that needs a package pii-airlock does not install, such as a transformer model

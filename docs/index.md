@@ -78,6 +78,10 @@ Read [What is pii-airlock?](/guide/what-is-it), then [pick your setup](/use/pick
 quick start. You do not need to know Python. You do need to be comfortable pasting a few commands into a terminal.
 :::
 
+## In ChatGPT, claude.ai and other chat websites
+
+<ExtensionCard />
+
 ## For you, or for your code
 
 pii-airlock comes as two packages. Both find personal data the same way; they differ in who uses them.
