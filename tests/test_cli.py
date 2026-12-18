@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -216,10 +217,81 @@ def test_doctor_fails_when_a_model_imports_but_does_not_load(monkeypatch):
     monkeypatch.setattr(health, "_daemon_status", lambda config: "not running")
 
     with pytest.raises(typer.Exit):
-        health.doctor()
+        health.doctor(deep=True)
 
     rendered = unstyle("\n".join(t for t, _ in out))
     assert "✗ en_model: spaCy 3.8 cannot load models" in rendered
+    assert "Load test" not in rendered
+
+
+def _never_load(model):
+    raise AssertionError(f"doctor loaded {model} without --deep")
+
+
+def _doctor_models(monkeypatch, python=(3, 14, 0), load=_never_load,
+                   needs=None, deep=False) -> tuple[int, str]:
+    """(exit code, report) of `doctor` with one installed model.
+
+    `load` stands for loading the model (None if it runs), `needs` for the packages it
+    lacks; `python` is the Python version doctor sees.
+    """
+    from pii_airlock import models
+
+    out = _capture_echo(monkeypatch)
+    monkeypatch.setattr(
+        health, "_config_or_error", lambda: (_fake_config({"en": "en_model"}), None)
+    )
+    monkeypatch.setattr(health, "_missing_proxy_deps", lambda: [])
+    monkeypatch.setattr(health, "_model_installed", lambda model: True)
+    monkeypatch.setattr(health, "_model_problem", load)
+    monkeypatch.setattr(models, "requirements_problem", lambda model: needs)
+    monkeypatch.setattr(models, "in_environment_only", lambda model: False)
+    monkeypatch.setattr(health, "_daemon_status", lambda config: "not running")
+    monkeypatch.setattr(sys, "version_info", python)
+    code = 0
+    try:
+        health.doctor(deep=deep)
+    except typer.Exit as exc:
+        code = exc.exit_code
+    return code, unstyle("\n".join(t for t, _ in out))
+
+
+def test_doctor_does_not_load_the_models_by_default(monkeypatch):
+    code, report = _doctor_models(monkeypatch)
+
+    assert code == 0 and "Everything is ready." in report
+    assert "✓ en_model" in report
+    assert "· Load test: skipped (`pii-airlock doctor --deep` loads each model)" in report
+
+
+def test_doctor_still_flags_a_model_that_needs_a_missing_package(monkeypatch):
+    code, report = _doctor_models(monkeypatch, needs="en_model needs spacy-curated-transformers")
+
+    assert code == 1
+    assert "✗ en_model: en_model needs spacy-curated-transformers" in report
+
+
+def test_doctor_deep_loads_each_model(monkeypatch):
+    loaded: list[str] = []
+
+    def load(model):
+        loaded.append(model)
+        return None
+
+    code, report = _doctor_models(monkeypatch, load=load, deep=True)
+
+    assert loaded == ["en_model"]
+    assert code == 0 and "✓ en_model" in report and "Load test" not in report
+
+
+def test_doctor_loads_the_models_on_a_python_spacy_cannot_run(monkeypatch):
+    """spaCy 3.8 cannot load a model on Python 3.15: only loading shows it, so plain
+    `doctor` loads them there."""
+    code, report = _doctor_models(monkeypatch, python=(3, 15, 0),
+                                  load=lambda model: "spaCy 3.8 cannot load models")
+
+    assert code == 1
+    assert "✗ en_model: spaCy 3.8 cannot load models" in report
 
 
 def _guard(root, text):

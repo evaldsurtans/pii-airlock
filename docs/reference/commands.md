@@ -8,7 +8,7 @@ A cheat sheet. Run any command with `--help` for the full list of options.
 |---|---|
 | `pii-airlock init` | Guided first-time setup (`--no-hooks` skips the hooks, `--skip-models` the model download) |
 | `pii-airlock download-models` | Download the language models (`--lang fr,en` to choose) |
-| `pii-airlock doctor` | Health check |
+| `pii-airlock doctor` | Health check (`--deep` also loads each model and runs it, a few seconds) |
 | `pii-airlock update` | Check for a new version and upgrade with the tool that installed it (`--check` only looks, `-y` does not ask) |
 | `pii-airlock uninstall` | Remove the hooks, then show how to remove the program (`--purge` also deletes models, key, mappings and settings; `-y` does not ask) |
 | `pii-airlock --version` | Show the version |

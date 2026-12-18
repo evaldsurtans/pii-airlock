@@ -67,7 +67,7 @@ def _error_text(exc: BaseException) -> str:
     detail = str(exc) or type(exc).__name__
     if isinstance(exc, SystemExit):
         detail = "a library exited during detection (missing spaCy model?)"
-    return (f"{detail} Run `pii-airlock doctor`, or set `hook_on_error: open` "
+    return (f"{detail} Run `pii-airlock doctor --deep`, or set `hook_on_error: open` "
             "to skip checks.")
 
 

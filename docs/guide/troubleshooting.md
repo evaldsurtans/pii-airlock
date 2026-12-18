@@ -6,7 +6,8 @@ Start with the health check. It names the problem most of the time.
 pii-airlock doctor
 ```
 
-It checks the settings, the models, the gateway, the hooks and two things that otherwise show up late:
+Add `--deep` when names are not caught or a hook reports an error: it also loads each model and runs it, which
+takes a few seconds. It checks the settings, the models, the gateway, the hooks and two things that otherwise show up late:
 
 - **Key**: the file behind placeholders and encrypted maps. A damaged key means `restore` cannot open the maps;
   a key other users can read is flagged with the `chmod` that fixes it.
@@ -41,7 +42,7 @@ pipx install --python python3.14 pii-airlock
 
 ### Names are no longer caught after an upgrade, or every tool call asks
 
-Run `pii-airlock doctor`. If a model under **Models** fails to load on Python 3.15, spaCy cannot run
+Run `pii-airlock doctor --deep`. If a model under **Models** fails to load on Python 3.15, spaCy cannot run
 there yet. Reinstall on Python 3.14 with the tool you used (the `doctor` line gives the command):
 
 ```bash

@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `doctor` no longer loads each spaCy model, which took seconds (12 on a Windows computer we
+  were sent numbers from): it checks that each one is installed, with the packages it needs, in
+  about 0.1 second. `doctor --deep` also loads each model and runs it on a sentence, as `doctor`
+  did; on Python 3.15 and later, where spaCy cannot load a model, plain `doctor` still does. A hook
+  error now points to `doctor --deep`, and the smoke kit runs it.
 - Docs: a new logo, the shield and padlock of the PII Airlock browser extension in the docs' teal,
   now shared by both projects (site, favicon, README, social image). The site has crisp corners and
   no gradient title, glow or hover lift.

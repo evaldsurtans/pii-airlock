@@ -493,7 +493,11 @@ def main() -> int:
 
 
 def _doctor(kit: Kit) -> str:
-    result = kit.run("doctor")
+    # --deep loads each model, which is what a new computer needs proving. Older versions
+    # load them in plain `doctor` and reject --deep (a usage error, exit code 2).
+    result = kit.run("doctor", "--deep")
+    if result.returncode == 2 and b"--deep" in result.stderr:
+        result = kit.run("doctor")
     out = _out(result)
     problems = [line.strip() for line in out.splitlines() if line.strip().startswith("✗")]
     assert result.returncode == 0 and not problems, "; ".join(problems) or _err(result)
