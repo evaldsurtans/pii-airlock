@@ -209,10 +209,11 @@ def detect(cwd: str | None, texts: list[str]) -> list[list[tuple]] | None:
     return [[tuple(d) for d in per_text] for per_text in reply["detections"]]
 
 
-def spawn(cwd: str | None = None) -> None:
-    """Start a daemon in the background and return at once.
+def spawn(cwd: str | None = None) -> subprocess.Popen:
+    """Start a daemon in the background and return its process at once.
 
-    If one is already running (or starting), the new process exits right away.
+    If one is already running (or starting), the new process exits right away, with
+    exit code 0.
     """
     directory = runtime_dir()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -226,10 +227,27 @@ def spawn(cwd: str | None = None) -> None:
         else {"creationflags": 0x00000008 | 0x00000200 | 0x08000000}
     )
     with open(log_path(), "ab") as log:
-        subprocess.Popen(
+        return subprocess.Popen(
             cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
             close_fds=True, cwd=str(directory), **detach,
         )
+
+
+def wait_for(started: subprocess.Popen, seconds: float) -> bool:
+    """Whether a daemon answers within `seconds` of `started`, the one just spawned.
+
+    Gives up as soon as `started` fails. An exit code of 0 means another daemon holds
+    the lock and is starting, so the wait goes on for that one. Answering means the
+    socket is up, not that the models are loaded: a request then waits for them.
+    """
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if call({"op": "ping"}, timeout=1.0) is not None:
+            return True
+        if started.poll() not in (None, 0):
+            return False
+        time.sleep(0.05)
+    return False
 
 
 def wait_until_up(seconds: float) -> dict | None:

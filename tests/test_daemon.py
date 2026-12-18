@@ -8,6 +8,7 @@ import stat
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -252,3 +253,30 @@ def test_spawn_detaches_a_real_daemon_process(tmp_path, monkeypatch):
         assert reply is not None and reply["pid"] != os.getpid()
     finally:
         daemon.call({"op": "stop"})
+
+
+class Started:
+    """A spawned daemon process: still running (None), or exited with `code`."""
+
+    def __init__(self, code=None):
+        self.code = code
+
+    def poll(self):
+        return self.code
+
+
+def test_wait_for_returns_once_the_daemon_answers(running):
+    assert daemon.wait_for(Started(), 5) is True
+
+
+def test_wait_for_gives_up_when_the_spawned_daemon_fails(runtime):
+    start = time.monotonic()
+    assert daemon.wait_for(Started(code=1), 5) is False
+    assert time.monotonic() - start < 2
+
+
+def test_wait_for_waits_on_another_daemon_that_holds_the_lock(runtime):
+    """Exit code 0: another daemon is starting. Wait for it, up to the time given."""
+    start = time.monotonic()
+    assert daemon.wait_for(Started(code=0), 0.3) is False
+    assert time.monotonic() - start >= 0.3

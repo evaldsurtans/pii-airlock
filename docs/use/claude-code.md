@@ -182,7 +182,9 @@ pii-airlock daemon stop
   checks that the helper knows that secret before it sends any text.
 - **Policy.** It reloads your project policy on every call, so edits to `.pii-airlock/config.yaml` apply at once.
 - **Lifetime.** It exits after `hook_daemon_idle_minutes` (default 30) without calls. Nothing leaves your machine.
-- **When it is down.** With `hook_fallback: inprocess` (default) the hook loads the models itself. With
+- **When it is down.** With `hook_fallback: inprocess` (default) the hook starts it and waits for it to answer,
+  then the helper checks the text once its models are loaded: they load once, not in the hook and the helper at
+  the same time. If the helper cannot start within 10 seconds, the hook loads the models itself. With
   `hook_fallback: regex` it uses patterns only, in milliseconds: emails, phones, IBANs, cards, IPs, FR/CH IDs,
   secrets and your deny list. **Names and places are not detected in that mode**, and each check that ran that
   way says so in a note.

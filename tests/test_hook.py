@@ -42,10 +42,12 @@ class BrokenEngine:
 
 @pytest.fixture(autouse=True)
 def no_daemon(monkeypatch):
-    """Never reach (or start) a real daemon; record spawn attempts."""
+    """Never reach (or start) a real daemon; record spawn attempts. A daemon spawned here
+    never comes up, so the hook analyzes in its own process."""
     spawned = []
     monkeypatch.setattr(common.daemon, "detect", lambda cwd, texts: None)
     monkeypatch.setattr(common.daemon, "spawn", lambda cwd=None: spawned.append(cwd))
+    monkeypatch.setattr(common.daemon, "wait_for", lambda started, seconds: False)
     return spawned
 
 
@@ -412,6 +414,71 @@ def test_no_daemon_spawns_one_and_analyzes_in_process(monkeypatch, capsys, no_da
     out = _run(common.run_pre_tool_use, event, monkeypatch, capsys)
     assert "EMAIL_ADDRESS" in out
     assert no_daemon == ["/proj"]
+
+
+class NoEngine:
+    """Loading the models in the hook process is the test's failure."""
+
+    def __init__(self, *_a, **_k):
+        raise AssertionError("the hook loaded the models next to the daemon it started")
+
+
+def _daemon_after_spawn(monkeypatch, answer):
+    """The daemon is not running at the first call, then comes up once spawned and gives
+    `answer(texts)`. Returns the waits, as (seconds,)."""
+    calls, waits = [], []
+
+    def detect(cwd, texts):
+        calls.append(cwd)
+        return None if len(calls) == 1 else answer(texts)
+
+    def wait_for(started, seconds):
+        waits.append(seconds)
+        return True
+
+    monkeypatch.setattr(common.daemon, "detect", detect)
+    monkeypatch.setattr(common.daemon, "wait_for", wait_for)
+    return waits
+
+
+def test_a_cold_hook_waits_for_the_daemon_it_started(monkeypatch, capsys, no_daemon):
+    """Not both: the hook and the daemon it starts loading the same models at once."""
+    waits = _daemon_after_spawn(monkeypatch, lambda texts: [
+        [("EMAIL_ADDRESS", 5, 17, 1.0)] if "jean@acme.fr" in t else [] for t in texts])
+    out = _run(common.run_user_prompt_submit, {"cwd": "/proj", "prompt": "mail jean@acme.fr"},
+               monkeypatch, capsys, engine=NoEngine)
+    assert json.loads(out)["decision"] == "block"
+    assert no_daemon == ["/proj"] and waits == [common._DAEMON_START_WAIT]
+
+
+def test_a_daemon_error_after_the_wait_fails_closed(monkeypatch, capsys, no_daemon):
+    def broken(texts):
+        raise common.daemon.DaemonError("spaCy model(s) not installed: en_core_web_lg.")
+
+    _daemon_after_spawn(monkeypatch, broken)
+    out = _run(common.run_pre_tool_use, {"tool_name": "Bash", "tool_input": {"command": "ls"}},
+               monkeypatch, capsys, engine=NoEngine)
+    hso = json.loads(out)["hookSpecificOutput"]
+    assert hso["permissionDecision"] == "ask"
+    assert "not installed" in hso["permissionDecisionReason"]
+
+
+def test_the_regex_fallback_does_not_wait_for_the_daemon(monkeypatch, capsys, no_daemon):
+    waits = _daemon_after_spawn(monkeypatch, lambda texts: pytest.fail("daemon asked twice"))
+    _run(common.run_pre_tool_use, {"tool_name": "Bash", "tool_input": {"command": "echo hi"}},
+         monkeypatch, capsys, hook_fallback="regex")
+    assert no_daemon == [None] and waits == []
+
+
+def test_a_daemon_that_cannot_start_leaves_the_hook_in_process(monkeypatch, capsys, no_daemon):
+    def spawn(cwd=None):
+        raise OSError("no runtime directory")
+
+    monkeypatch.setattr(common.daemon, "spawn", spawn)
+    monkeypatch.setattr(common.daemon, "wait_for",
+                        lambda started, seconds: pytest.fail("waited for no process"))
+    event = {"tool_name": "Bash", "tool_input": {"command": "echo jean@acme.fr"}}
+    assert "EMAIL_ADDRESS" in _run(common.run_pre_tool_use, event, monkeypatch, capsys)
 
 
 def test_daemon_off_neither_asks_nor_spawns(monkeypatch, capsys, no_daemon):
