@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-18
+
+Hooks no longer restart the hook daemon on every call when it does not stay up, and the daemon log
+now says why it started, stopped or was not used. Docs: installing Python 3.14 on Windows.
+
 ### Fixed
 
 - A hook no longer starts a new hook daemon on every call when the daemon does not stay up (seen on Windows,
@@ -926,7 +931,8 @@ then, your installed models stand in. On Python 3.15, reinstall on 3.14 first:
   `install-hook`.
 - Config override chain: bundled defaults → user → project → CLI flags.
 
-[Unreleased]: https://github.com/matinfo-tech/pii-airlock/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/matinfo-tech/pii-airlock/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/matinfo-tech/pii-airlock/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/matinfo-tech/pii-airlock/compare/v1.0.0...v1.1.0
