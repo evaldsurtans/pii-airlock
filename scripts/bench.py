@@ -2,11 +2,17 @@
 
     python scripts/bench.py                 # full run, Markdown report on stdout
     python scripts/bench.py --quick         # fewer runs and no 2 MB input
+    python scripts/bench.py --startup       # start-up only, about a minute, any OS
 
-Runs in a throwaway home: temporary HOME, XDG_CONFIG_HOME, XDG_STATE_HOME and
-XDG_RUNTIME_DIR, so the user's config, mappings and running daemon are never touched.
-The installed models are read from the real XDG_DATA_HOME. Inputs are built from the
-fake texts of the evaluation corpora (no real personal data).
+Run it with the Python of the pii-airlock install (`pii-airlock doctor` shows it on its
+first line), so that the in-process steps import the same packages as the command.
+`--startup` needs no repository checkout: the script file alone is enough.
+
+Runs in a throwaway home: temporary HOME, USERPROFILE, XDG_CONFIG_HOME, XDG_STATE_HOME
+and XDG_RUNTIME_DIR, so the user's config, mappings and running daemon are never
+touched. The installed models are read from the real XDG_DATA_HOME. Inputs are built
+from the fake texts of the evaluation corpora (no real personal data). On Windows the
+peak memory of a process is not measured.
 
 Modes measured, each on inputs of 200 characters to 2 MB:
 - warm engine: one loaded ScrubEngine, as inside the hook daemon or the gateway;
@@ -16,6 +22,9 @@ Modes measured, each on inputs of 200 characters to 2 MB:
 - hook, regex fallback: hook_fallback regex, no model loaded;
 - gateway: a 50-turn Anthropic conversation through the ASGI app, upstream mocked;
 - CLI start: `pii-airlock --version` and `--help`.
+
+`--startup` splits the cost of one command into its parts instead: Python start, imports,
+model load, a hook with and without the daemon, and the import time by package.
 """
 
 from __future__ import annotations
@@ -25,18 +34,35 @@ import cProfile
 import io
 import json
 import os
+import platform
 import pstats
-import resource
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
+if sys.platform != "win32":
+    import resource
+
 ROOT = Path(__file__).resolve().parent.parent
 CORPORA = ("tests/eval/dev_content.jsonl", "tests/eval/corpus.jsonl")
 SIZES = {"200 B": 200, "2 KB": 2_000, "20 KB": 20_000, "200 KB": 200_000, "2 MB": 2_000_000}
-CLI = str(Path(sys.executable).with_name("pii-airlock"))
+# Fake data only: a made-up name and an example.com address.
+SHORT_PROMPT = "Please write to Jean Dupont at jean.dupont@example.com about the invoice."
+
+
+def find_cli() -> str:
+    """The command next to this Python (a venv or tool install), else the one on PATH."""
+    name = "pii-airlock.exe" if sys.platform == "win32" else "pii-airlock"
+    for folder in (Path(sys.executable).parent, Path(sys.executable).parent / "Scripts"):
+        if (folder / name).is_file():
+            return str(folder / name)
+    return shutil.which("pii-airlock") or name
+
+
+CLI = find_cli()
 
 
 # --- inputs -------------------------------------------------------------------
@@ -89,6 +115,16 @@ def max_rss_mb(rusage: resource.struct_rusage) -> float:
     return rusage.ru_maxrss * scale / 1_048_576
 
 
+def highest(values: list[float | None]) -> float | None:
+    """The largest measured value, or None when a value was not measured (Windows)."""
+    measured = [value for value in values if value is not None]
+    return max(measured) if measured and len(measured) == len(values) else None
+
+
+def megabytes(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.0f}"
+
+
 # --- isolated environment -------------------------------------------------------
 
 
@@ -97,6 +133,7 @@ def isolated_env(home: Path) -> dict[str, str]:
     env = dict(os.environ)
     env.update({
         "HOME": str(home),
+        "USERPROFILE": str(home),  # Path.home() on Windows
         "XDG_CONFIG_HOME": str(home / "config"),
         "XDG_STATE_HOME": str(home / "state"),
         "XDG_RUNTIME_DIR": str(home / "run"),
@@ -113,22 +150,29 @@ def write_user_config(env: dict[str, str], settings: dict[str, str]) -> None:
 
 
 def run_measured(
-    cmd: list[str], env: dict[str, str], stdin: bytes = b""
-) -> tuple[float, float, bytes]:
-    """(seconds, peak MB, stdout) of one child process."""
+    cmd: list[str], env: dict[str, str], stdin: bytes = b"", cwd: Path = ROOT,
+    ok_codes: tuple[int, ...] = (0,),
+) -> tuple[float, float | None, bytes]:
+    """(seconds, peak MB or None on Windows, stdout) of one child process."""
     with tempfile.TemporaryFile() as out:
         start = time.perf_counter()
-        child = subprocess.Popen(cmd, env=env, cwd=str(ROOT), stdin=subprocess.PIPE,
+        child = subprocess.Popen(cmd, env=env, cwd=str(cwd), stdin=subprocess.PIPE,
                                  stdout=out, stderr=subprocess.DEVNULL)
+        assert child.stdin is not None
         child.stdin.write(stdin)
         child.stdin.close()
-        _, status, rusage = os.wait4(child.pid, 0)
+        peak: float | None = None
+        if sys.platform == "win32":
+            child.wait()
+        else:
+            _, status, rusage = os.wait4(child.pid, 0)
+            child.returncode = os.waitstatus_to_exitcode(status)
+            peak = max_rss_mb(rusage)
         seconds = time.perf_counter() - start
-        child.returncode = os.waitstatus_to_exitcode(status)
-        if child.returncode != 0:
+        if child.returncode not in ok_codes:
             raise RuntimeError(f"{cmd[1:3]} exited with {child.returncode}")
         out.seek(0)
-        return seconds, max_rss_mb(rusage), out.read()
+        return seconds, peak, out.read()
 
 
 # --- hook modes (child processes) ---------------------------------------------------
@@ -149,7 +193,7 @@ def hook_runs(env: dict[str, str], project: Path, runs: dict[str, int]) -> dict:
             seconds.append(took * 1000)
             peaks.append(peak)
             decided += bool(out.strip())
-        results[label] = {**summary(seconds), "peak_mb": max(peaks), "decided": decided}
+        results[label] = {**summary(seconds), "peak_mb": highest(peaks), "decided": decided}
     return results
 
 
@@ -281,13 +325,17 @@ def daemon_call(env: dict[str, str], op: str) -> dict | None:
     return json.loads(out)
 
 
-def rss_mb(pid: int) -> float:
+def rss_mb(pid: int) -> float | None:
+    if sys.platform == "win32":
+        return None
     out = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True,
                          text=True, check=False).stdout.strip()
     return int(out) / 1024 if out else 0.0
 
 
-def daemon_runs(env: dict[str, str], project: Path, runs: dict[str, int]) -> tuple[dict, float]:
+def daemon_runs(
+    env: dict[str, str], project: Path, runs: dict[str, int]
+) -> tuple[dict, float | None]:
     subprocess.run([sys.executable, "-c",
                     f"from pii_airlock import daemon; daemon.spawn({str(project)!r})"],
                    env=env, cwd=str(ROOT), check=True)
@@ -318,6 +366,169 @@ def cli_runs(env: dict[str, str], count: int) -> dict:
     return results
 
 
+# --- start-up (--startup) -------------------------------------------------------------
+
+IMPORTS = "pii_airlock.cli, pii_airlock.hooks._common, spacy, presidio_analyzer"
+
+
+def child_startup() -> dict:
+    """Inside one process: import spaCy, load the configured models, detect twice."""
+    import importlib.util
+
+    start = time.perf_counter()
+    import spacy  # noqa: F401
+
+    import_ms = (time.perf_counter() - start) * 1000
+    torch_imported = "torch" in sys.modules
+
+    from pii_airlock.config import load_config
+    from pii_airlock.engine import ScrubEngine
+
+    config = load_config()
+    engine = ScrubEngine(config)
+    start = time.perf_counter()
+    engine.load()
+    load_ms = (time.perf_counter() - start) * 1000
+    start = time.perf_counter()
+    engine.detect(SHORT_PROMPT)
+    first_ms = (time.perf_counter() - start) * 1000
+    start = time.perf_counter()
+    engine.detect(SHORT_PROMPT + " Thanks.")  # new text: the analysis cache cannot answer
+    next_ms = (time.perf_counter() - start) * 1000
+    return {
+        "import_spacy_ms": import_ms, "load_ms": load_ms, "first_detect_ms": first_ms,
+        "next_detect_ms": next_ms, "languages": config.languages,
+        "models": [config.models.get(lc, "?") for lc in config.languages],
+        "torch_installed": importlib.util.find_spec("torch") is not None,
+        "torch_imported": torch_imported,
+    }
+
+
+def import_times(env: dict[str, str], top: int = 10) -> dict:
+    """`python -X importtime` of the modules a command loads, summed by top-level package."""
+    err = subprocess.run([sys.executable, "-X", "importtime", "-c", f"import {IMPORTS}"],
+                         env=env, cwd=str(ROOT), capture_output=True, text=True,
+                         check=True).stderr
+    by_package: dict[str, list[float]] = {}
+    for line in err.splitlines():
+        parts = line.removeprefix("import time:").split("|")
+        if len(parts) != 3 or not parts[0].strip().isdigit():
+            continue  # the header line
+        package = parts[2].strip().split(".")[0]
+        by_package.setdefault(package, []).append(int(parts[0]) / 1000)
+    ranked = sorted(by_package.items(), key=lambda item: sum(item[1]), reverse=True)
+    return {
+        "modules": sum(len(times) for times in by_package.values()),
+        "total_ms": sum(sum(times) for times in by_package.values()),
+        "top": [[name, len(times), sum(times)] for name, times in ranked[:top]],
+    }
+
+
+def timed(cmd: list[str], env: dict[str, str], count: int, stdin: bytes = b"",
+          cwd: Path = ROOT, needs_output: str = "") -> dict:
+    """p50 and fastest of `count` runs of `cmd`, in ms."""
+    times = []
+    for _ in range(count):
+        took, _, out = run_measured(cmd, env, stdin, cwd)
+        if needs_output and not out.strip():
+            raise RuntimeError(needs_output)
+        times.append(took * 1000)
+    return {"runs": count, "p50": percentile(times, 0.5), "min": min(times)}
+
+
+def startup_runs(env: dict[str, str], project: Path, count: int) -> dict:
+    hook = [CLI, "hook", "user-prompt-submit"]
+    event = json.dumps({"hook_event_name": "UserPromptSubmit", "cwd": str(project),
+                        "prompt": SHORT_PROMPT}).encode()
+    silent = "the hook made no decision on a prompt with a name: the test project is not guarded"
+    steps: dict[str, dict] = {}
+
+    steps["Python start (`python -c pass`)"] = timed([sys.executable, "-c", "pass"], env, count)
+    steps["Python + import the hook modules"] = timed(
+        [sys.executable, "-c", "import pii_airlock.hooks._common"], env, count)
+    steps["`pii-airlock --version` (launcher + CLI)"] = timed([CLI, "--version"], env, count)
+
+    write_user_config(env, {"hook_daemon": "off"})
+    steps["Hook, no daemon (loads the models)"] = timed(hook, env, count, event, project, silent)
+
+    write_user_config(env, {"hook_daemon": "auto"})
+    start = time.perf_counter()
+    subprocess.run([sys.executable, "-c",
+                    f"from pii_airlock import daemon; daemon.spawn({str(project)!r})"],
+                   env=env, cwd=str(ROOT), check=True)
+    try:
+        if not daemon_call(env, "ping"):
+            raise RuntimeError("the daemon did not start")
+        took = (time.perf_counter() - start) * 1000
+        steps["Start the daemon (until it answers)"] = {"runs": 1, "p50": took, "min": took}
+        steps["First hook with the daemon (waits for its models)"] = timed(
+            hook, env, 1, event, project, silent)
+        steps["Hook, daemon warm"] = timed(hook, env, count, event, project, silent)
+    finally:
+        daemon_call(env, "stop")
+    return steps
+
+
+def startup_report(data: dict) -> str:
+    inside, imports = data["inside"], data["imports"]
+    if not inside["torch_installed"]:
+        torch = "not installed"
+    elif inside["torch_imported"]:
+        torch = "installed, and imported with spaCy"
+    else:
+        torch = "installed, not imported with spaCy"
+    out = [
+        "# pii-airlock start-up",
+        "",
+        f"Machine: {data['machine']}. Python {data['python']} ({data['executable']}).",
+        f"{data['version']} ({data['cli']}). Models: {', '.join(inside['models'])}.",
+        "",
+        "| Step | Runs | p50 ms | Fastest ms |",
+        "|---|---|---|---|",
+        *[f"| {name} | {row['runs']} | {row['p50']:.0f} | {row['min']:.0f} |"
+          for name, row in data["steps"].items()],
+        "",
+        f"Inside one process: import spaCy {inside['import_spacy_ms']:.0f} ms, load the models "
+        f"{inside['load_ms']:.0f} ms, first detection {inside['first_detect_ms']:.0f} ms, "
+        f"next detection {inside['next_detect_ms']:.0f} ms.",
+        "",
+        f"PyTorch: {torch}.",
+        "",
+        f"Import time by package (`{IMPORTS}`): {imports['modules']} modules, "
+        f"{imports['total_ms']:.0f} ms in all.",
+        "",
+        "| Package | Modules | Self ms |",
+        "|---|---|---|",
+        *[f"| {name} | {modules} | {ms:.0f} |" for name, modules, ms in imports["top"]],
+        "",
+    ]
+    return "\n".join(out)
+
+
+def startup(count: int) -> dict:
+    with tempfile.TemporaryDirectory(prefix="pab", ignore_cleanup_errors=True) as tmp:
+        home = Path(tmp)
+        env = isolated_env(home)
+        project = home / "project"
+        project.mkdir()
+        init = f"from pii_airlock.project import init_project; init_project({str(project)!r})"
+        subprocess.run([sys.executable, "-c", init], env=env, cwd=str(ROOT), check=True)
+        write_user_config(env, {"hook_daemon": "off"})
+        version = subprocess.run([CLI, "--version"], env=env, capture_output=True, text=True,
+                                 check=True).stdout.strip()
+        inside, _ = run_child("startup", env, [])
+        return {
+            "machine": machine(), "python": sys.version.split()[0],
+            "executable": sys.executable, "cli": CLI, "version": version,
+            "inside": inside, "imports": import_times(env),
+            "steps": startup_runs(env, project, count),
+        }
+
+
+def machine() -> str:
+    return f"{platform.system()} {platform.release()} {platform.machine()}"
+
+
 # --- report -------------------------------------------------------------------------
 
 
@@ -328,7 +539,7 @@ def latency_table(title: str, rows: dict, with_memory: bool) -> list[str]:
         line = (f"| {label} | {row['runs']} | {row['p50']:.0f} | {row['p95']:.0f} "
                 f"| {row['p99']:.0f} |")
         if with_memory:
-            line += f" {row['peak_mb']:.0f} |"
+            line += f" {megabytes(row['peak_mb'])} |"
         lines.append(line)
     return [*lines, ""]
 
@@ -342,14 +553,14 @@ def report(data: dict) -> str:
         f"({data['models']}).",
         "",
         f"Warm engine: models loaded in {engine['load_ms']:.0f} ms; process peak "
-        f"{data['engine_peak_mb']:.0f} MB.",
+        f"{megabytes(data['engine_peak_mb'])} MB.",
         "",
         *latency_table("Warm engine (inside the daemon or the gateway)", engine["sizes"], False),
         *latency_table("Hook, cold process, no daemon (also: daemon down, inprocess fallback)",
                        data["hook_cold"], True),
         *latency_table("Hook with the daemon warm (hook process only)", data["hook_daemon"],
                        True),
-        f"Daemon resident memory after the runs: {data['daemon_rss_mb']:.0f} MB.",
+        f"Daemon resident memory after the runs: {megabytes(data['daemon_rss_mb'])} MB.",
         "",
         *latency_table("Hook, regex fallback, no daemon", data["hook_regex"], True),
         "### Gateway, 50-turn Anthropic conversation, upstream mocked",
@@ -357,7 +568,7 @@ def report(data: dict) -> str:
         f"Per request: p50 {gateway['p50']:.0f} ms, p95 {gateway['p95']:.0f} ms, "
         f"p99 {gateway['p99']:.0f} ms; first turn {gateway['first_ms']:.0f} ms, last turn "
         f"{gateway['last_ms']:.0f} ms (body {gateway['last_body_kb']:.0f} KB). "
-        f"Process peak {data['gateway_peak_mb']:.0f} MB.",
+        f"Process peak {megabytes(data['gateway_peak_mb'])} MB.",
         "",
         "### CLI start",
         "",
@@ -388,6 +599,9 @@ def report(data: dict) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--quick", action="store_true", help="fewer runs, no 2 MB input")
+    parser.add_argument("--startup", action="store_true",
+                        help="measure start-up only (Python, imports, models, hooks)")
+    parser.add_argument("--cli", help="the pii-airlock command to measure (default: found)")
     parser.add_argument("--json", type=Path, help="also write the raw numbers here")
     parser.add_argument("--child", help=argparse.SUPPRESS)
     parser.add_argument("--out", type=Path, help=argparse.SUPPRESS)
@@ -395,10 +609,24 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.child:
-        runs = json.loads(args.runs)
-        result = (child_engine(runs, ("20 KB", "200 KB")) if args.child == "engine"
-                  else child_gateway(runs["turns"]))
+        if args.child == "startup":
+            result = child_startup()
+        elif args.child == "engine":
+            result = child_engine(json.loads(args.runs), ("20 KB", "200 KB"))
+        else:
+            result = child_gateway(json.loads(args.runs)["turns"])
         args.out.write_text(json.dumps(result), encoding="utf-8")
+        return
+
+    global CLI
+    if args.cli:
+        CLI = args.cli
+
+    if args.startup:
+        data = startup(1 if args.quick else 3)
+        if args.json:
+            args.json.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        print(startup_report(data))
         return
 
     if args.quick:
@@ -408,17 +636,14 @@ def main() -> None:
         warm = {"200 B": 50, "2 KB": 50, "20 KB": 20, "200 KB": 5, "2 MB": 1}
         cold = {"200 B": 10, "2 KB": 10, "20 KB": 5, "200 KB": 2, "2 MB": 1}
 
-    with tempfile.TemporaryDirectory(prefix="pab") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pab", ignore_cleanup_errors=True) as tmp:
         home = Path(tmp)
         env = isolated_env(home)
         project = home / "project"
         project.mkdir()
         init = f"from pii_airlock.project import init_project; init_project({str(project)!r})"
         subprocess.run([sys.executable, "-c", init], env=env, cwd=str(ROOT), check=True)
-        data: dict = {
-            "machine": " ".join(os.uname()[i] for i in (0, 2, 4)),
-            "python": sys.version.split()[0],
-        }
+        data: dict = {"machine": machine(), "python": sys.version.split()[0]}
         data["models"] = subprocess.run(
             [sys.executable, "-c", "from pii_airlock.config import load_config; "
              "print(load_config().models)"],

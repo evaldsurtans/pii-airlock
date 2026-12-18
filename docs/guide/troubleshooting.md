@@ -103,10 +103,46 @@ scores vary and a threshold such as `{PERSON: 0.7}` works (see [Settings](/refer
 
 ### Hooks are slow
 
-Loading the models takes about 2 seconds. The background helper loads them when a session starts and keeps
-them loaded, so a short prompt is then checked in about 0.1 second. Check the helper with
-`pii-airlock daemon status`. A large file takes longer (about 1 second for 20 KB); lower `hook_max_file_bytes` if
-Reads of very large files are too slow.
+Loading the models takes about 2 seconds on a recent Mac or Linux computer, and more on Windows. The background
+helper loads them when a session starts and keeps them loaded, so a short prompt is then checked in about 0.1
+second. Check the helper with `pii-airlock daemon status`. A large file takes longer (about 1 second for 20 KB);
+lower `hook_max_file_bytes` if Reads of very large files are too slow.
+
+### Every command takes several seconds
+
+Each command that looks for personal data (`scrub`, `detect`, a hook without the helper) starts Python and loads
+the language models. On some computers, mostly Windows ones with an antivirus that scans every file a program opens,
+this takes 10 seconds or more instead of 2. To see where the time goes:
+
+1. Run `pii-airlock doctor`. Its first line under the version shows the Python of your install, for example
+   `Python 3.14.2 (C:\Users\you\pipx\venvs\pii-airlock\Scripts\python.exe)`.
+2. Download the timing script and run it with that Python. It works in a temporary folder with its own settings,
+   on fake data, and takes a minute or two:
+
+::: code-group
+```bash [macOS / Linux]
+curl -fsSLO https://raw.githubusercontent.com/matinfo-tech/pii-airlock/main/scripts/bench.py
+/path/to/that/python bench.py --startup
+```
+```powershell [Windows]
+iwr https://raw.githubusercontent.com/matinfo-tech/pii-airlock/main/scripts/bench.py -OutFile bench.py
+& "C:\path\to\that\python.exe" bench.py --startup
+```
+:::
+
+It prints a short report: how long Python takes to start, to import pii-airlock and its libraries, to load the
+models, and a hook with and without the helper. What it usually shows:
+
+- **Python start or imports are slow** (hundreds of milliseconds for `python -c pass`, or seconds for the
+  imports): an antivirus is scanning each file. Your IT team can exclude the pii-airlock environment folder from
+  real-time scanning; that is a security choice for them to make, not a step to take on your own.
+- **PyTorch is installed and imported with spaCy**: it is only needed for `ner_backend: gliner`. A clean install
+  without the `gliner` extra loads faster.
+- **Loading the models is the slow part**: keep the helper running (`hook_daemon: auto`, the default) and use one
+  language if you need only one (`languages: [en]`, see [Settings](/reference/settings)).
+
+[Open an issue](https://github.com/matinfo-tech/pii-airlock/issues) with the report if the numbers look wrong: it
+holds only timings and the fake data of the test.
 
 ### Every tool call is checked twice
 

@@ -110,5 +110,7 @@ py smoke.py
 :::
 
 It prints one line per check, `PASS` or `FAIL` with the reason, and a summary such as `25 passed, 0 failed`. It
-takes about a minute. If a check fails, [open an issue](https://github.com/matinfo-tech/pii-airlock/issues) with the
+takes about a minute, and longer on a computer where loading the models is slow: most checks start a new
+`pii-airlock` command, which loads them (see
+[Every command takes several seconds](/guide/troubleshooting#every-command-takes-several-seconds)). If a check fails, [open an issue](https://github.com/matinfo-tech/pii-airlock/issues) with the
 whole report: it holds only the fake data of the test.

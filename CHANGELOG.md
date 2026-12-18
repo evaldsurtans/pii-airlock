@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   websites, which the command cannot reach. A card on the home page with its Chrome and Firefox store
   links, a tab in the setup picker, and a page on how it differs from the command. Pick your setup,
   the FAQ and Safety and limits point to it.
+- `scripts/bench.py --startup`: where one command's time goes (Python start, imports, model load, a
+  hook with and without the helper, import time by package), in about a minute. It now runs on
+  Windows, and the script file alone is enough. Troubleshooting has a section on commands that take
+  several seconds, with how to run it.
 
 ### Changed
 
