@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Docs: on Windows, Install and Quick start first add Python 3.14 (`py install 3.14`) next to the
+  3.15 that python.org now installs: `pipx install --python 3.14` uses an installed Python and
+  failed on a new computer. Troubleshooting has an entry for that error, and the Windows commands
+  to reinstall on 3.14.
+
 ## [1.2.0] - 2026-12-18
 
 Faster start-up. `doctor` no longer loads the language models, `detect` uses the running
