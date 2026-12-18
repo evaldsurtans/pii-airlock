@@ -40,15 +40,38 @@ brew install openssl@3 rust
 pipx install --python python3.14 pii-airlock
 ```
 
+### `pipx install --python 3.14` fails on Windows
+
+pipx says it cannot find Python 3.14: only 3.15 is installed, and pipx does not download Python. Add 3.14 next to
+3.15, open a new terminal, and install again:
+
+```powershell
+py install 3.14          # or: winget install --id Python.Python.3.14 -e
+pipx uninstall pii-airlock
+pipx install --python 3.14 pii-airlock
+```
+
+`pipx uninstall` only matters if an earlier attempt left something behind; it says so when there is nothing to
+remove. `py list` (or `py -0p` with the older launcher) shows the Pythons installed. If pipx still does not find
+3.14, give it the path: `pipx install --python (py -3.14 -c "import sys; print(sys.executable)") pii-airlock`.
+`pii-airlock doctor` then shows `Python 3.14` on its first line.
+
 ### Names are no longer caught after an upgrade, or every tool call asks
 
 Run `pii-airlock doctor --deep`. If a model under **Models** fails to load on Python 3.15, spaCy cannot run
 there yet. Reinstall on Python 3.14 with the tool you used (the `doctor` line gives the command):
 
-```bash
+::: code-group
+```bash [macOS / Linux]
 pipx reinstall --python python3.14 pii-airlock          # pipx
 uv tool install --reinstall --python 3.14 pii-airlock   # uv
 ```
+```powershell [Windows]
+py install 3.14                                         # if 3.14 is not installed yet
+pipx reinstall --python 3.14 pii-airlock                # pipx
+uv tool install --reinstall --python 3.14 pii-airlock   # uv
+```
+:::
 
 If a model shows `missing`, run `pii-airlock download-models`.
 
