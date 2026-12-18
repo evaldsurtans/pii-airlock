@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pii-airlock"
-version = "1.1.1"
+version = "1.2.0"
 description = "Local, reversible PII anonymizer (Microsoft Presidio) for LLM workflows and Claude Code"
 readme = "README.md"
 license = { text = "MIT" }
@@ -24,11 +24,11 @@ classifiers = [
     "Topic :: Security",
     "Topic :: Text Processing",
 ]
-dependencies = ["pii-airlock-core[all]==1.1.1"]
+dependencies = ["pii-airlock-core[all]==1.2.0"]
 
 [project.optional-dependencies]
 # Multilingual NER (ner_backend: gliner). Pulls PyTorch.
-gliner = ["pii-airlock-core[gliner]==1.1.1"]
+gliner = ["pii-airlock-core[gliner]==1.2.0"]
 # Kept so that existing install commands (`pii-airlock[proxy]`) still work: all included.
 docx = []
 pdf = []

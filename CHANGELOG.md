@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
+Faster start-up. `doctor` no longer loads the language models, `detect` uses the running
+helper's, the gateway loads them before it opens its port, hooks start without the rest of the
+command, and a cold hook no longer loads them twice. Detection is unchanged. `scripts/bench.py --startup` shows where a command's time goes, on Windows too.
+Also new docs on how pii-airlock compares with other tools, and on the browser extension.
+
 ### Added
 
 - Docs: How it compares, a new page on what pii-airlock adds to Presidio, and how it relates to
@@ -902,7 +909,8 @@ then, your installed models stand in. On Python 3.15, reinstall on 3.14 first:
   `install-hook`.
 - Config override chain: bundled defaults → user → project → CLI flags.
 
-[Unreleased]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/matinfo-tech/pii-airlock/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/matinfo-tech/pii-airlock/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/matinfo-tech/pii-airlock/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/matinfo-tech/pii-airlock/compare/v0.10.0...v1.0.0
