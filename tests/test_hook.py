@@ -481,6 +481,43 @@ def test_a_daemon_that_cannot_start_leaves_the_hook_in_process(monkeypatch, caps
     assert "EMAIL_ADDRESS" in _run(common.run_pre_tool_use, event, monkeypatch, capsys)
 
 
+def test_a_daemon_that_never_comes_up_pauses_new_starts(monkeypatch, capsys, no_daemon):
+    """Each start would cost the wait plus a model load: one failed start is enough."""
+    event = {"cwd": "/proj", "tool_name": "Bash", "tool_input": {"command": "echo jean@acme.fr"}}
+    assert "EMAIL_ADDRESS" in _run(common.run_pre_tool_use, event, monkeypatch, capsys)
+    assert "EMAIL_ADDRESS" in _run(common.run_pre_tool_use, event, monkeypatch, capsys)
+    assert no_daemon == ["/proj"]
+    assert common.daemon.start_failed_at() is not None
+    log = common.daemon.log_path().read_text(encoding="utf-8")
+    assert "starting one" in log and "no new start for 5 min" in log
+    assert "jean@acme.fr" not in log
+
+
+def test_a_started_daemon_that_does_not_answer_pauses_new_starts(monkeypatch, capsys,
+                                                                 no_daemon):
+    monkeypatch.setattr(common.daemon, "wait_for", lambda started, seconds: True)
+    event = {"tool_name": "Bash", "tool_input": {"command": "echo jean@acme.fr"}}
+    assert "EMAIL_ADDRESS" in _run(common.run_pre_tool_use, event, monkeypatch, capsys)
+    assert common.daemon.start_failed_at() is not None
+    assert "the daemon it started did not answer" in common.daemon.log_path().read_text()
+
+
+def test_hooks_start_a_daemon_again_after_the_pause(monkeypatch, capsys, no_daemon):
+    common.daemon.mark_start_failed()
+    monkeypatch.setattr(common.daemon, "start_failed_at", lambda: None)  # the pause is over
+    event = {"cwd": "/proj", "tool_name": "Bash", "tool_input": {"command": "echo hi"}}
+    _run(common.run_pre_tool_use, event, monkeypatch, capsys)
+    assert no_daemon == ["/proj"]
+
+
+def test_a_daemon_that_answers_after_its_start_leaves_no_pause(monkeypatch, capsys,
+                                                               no_daemon):
+    _daemon_after_spawn(monkeypatch, lambda texts: [[] for _ in texts])
+    _run(common.run_pre_tool_use, {"tool_name": "Bash", "tool_input": {"command": "echo hi"}},
+         monkeypatch, capsys, engine=NoEngine)
+    assert common.daemon.start_failed_at() is None
+
+
 def test_daemon_off_neither_asks_nor_spawns(monkeypatch, capsys, no_daemon):
     def fail(cwd, texts):  # pragma: no cover - must not be called
         raise AssertionError("daemon used")

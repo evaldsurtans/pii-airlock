@@ -50,7 +50,8 @@ A cheat sheet. Run any command with `--help` for the full list of options.
 | `pii-airlock status` | Is this project guarded, by which hooks, with which rules |
 | `pii-airlock off` / `on` | Pause / resume this project on this machine |
 | `pii-airlock install-hook` | Register hooks by hand: `--scope project\|user`, `--event tool\|prompt`, `--target copilot` |
-| `pii-airlock daemon status \| start \| stop` | Control the helper that keeps models loaded |
+| `pii-airlock daemon status \| start \| stop` | Control the helper that keeps models loaded; `status` also shows where its log is |
+| `pii-airlock daemon run` | Run the helper in this terminal, its log on screen (to find out why it stops) |
 
 ## Your rules
 

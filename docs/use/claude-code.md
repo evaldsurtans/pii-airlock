@@ -184,8 +184,13 @@ pii-airlock daemon stop
 - **Lifetime.** It exits after `hook_daemon_idle_minutes` (default 30) without calls. Nothing leaves your machine.
 - **When it is down.** With `hook_fallback: inprocess` (default) the hook starts it and waits for it to answer,
   then the helper checks the text once its models are loaded: they load once, not in the hook and the helper at
-  the same time. If the helper cannot start within 10 seconds, the hook loads the models itself. With
+  the same time. If the helper cannot start within 10 seconds, or starts but does not answer, the hook loads the
+  models itself, and for the next 5 minutes hooks check in their own process rather than start the helper again
+  (`pii-airlock daemon status` says so). With
   `hook_fallback: regex` it uses patterns only, in milliseconds: emails, phones, IBANs, cards, IPs, FR/CH IDs,
   secrets and your deny list. **Names and places are not detected in that mode**, and each check that ran that
   way says so in a note.
+- **Its log.** `pii-airlock daemon status` shows where it is. It says when the helper started, how long its
+  models took to load, why it stopped, and why a hook could not use it. It never holds your text or what was
+  found in it.
 - **Turn it off.** `hook_daemon: off`.

@@ -801,3 +801,36 @@ def test_doctor_reports_a_project_that_is_not_trusted(project, monkeypatch):
     assert code == 0
     assert "! Project: settings not trusted, only stricter ones apply" in report
     assert "`pii-airlock trust`" in report
+
+
+def test_daemon_status_says_when_hooks_pause_new_starts(monkeypatch):
+    from pii_airlock import daemon
+
+    config = SimpleNamespace(hook_daemon="auto")
+    monkeypatch.setattr(daemon, "call", lambda message, timeout=None: None)
+    assert health._daemon_status(config) == "not running (starts on the next hook call)"
+    daemon.mark_start_failed()
+    status = health._daemon_status(config)
+    assert "did not answer" in status and "own process until" in status
+
+
+def test_daemon_status_shows_the_log(monkeypatch):
+    from pii_airlock import daemon
+    from pii_airlock.cli import services
+
+    monkeypatch.setattr(services, "_daemon_status", lambda config: "not running")
+    echoed = _capture_echo(monkeypatch)
+    services.daemon_status()
+    assert [text for text, _ in echoed] == ["not running", f"Log: {daemon.log_path()}"]
+
+
+def test_daemon_run_reports_crashes_through_the_daemon_entry_point(monkeypatch, tmp_path):
+    from pii_airlock import daemon
+    from pii_airlock.cli import services
+
+    calls = []
+    monkeypatch.setattr(daemon, "main", lambda argv: calls.append(argv) or 0)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(typer.Exit) as stopped:
+        services.daemon_run()
+    assert stopped.value.exit_code == 0 and calls == [["--cwd", str(tmp_path)]]

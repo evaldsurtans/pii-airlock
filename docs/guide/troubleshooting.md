@@ -109,6 +109,22 @@ helper loads them when a session starts and keeps them loaded, so a short prompt
 second. Check the helper with `pii-airlock daemon status`. A large file takes longer (about 1 second for 20 KB);
 lower `hook_max_file_bytes` if Reads of very large files are too slow.
 
+If every prompt still takes several seconds, the helper is not serving the hooks. `pii-airlock daemon status` says
+"the last one started did not answer" when a hook gave up on it; hooks then check in their own process for 5
+minutes. The helper's log (`daemon status` shows where it is) tells why, one line per event:
+
+| Line | Meaning |
+|---|---|
+| `models loaded in 3.8 s` | The helper is ready |
+| `stopping: idle for 30 min`, `stopping: asked to stop` | A normal stop |
+| `stopping: a client runs newer code` | pii-airlock was upgraded: the next hook starts a new helper |
+| `hook: no daemon answered (…); starting one` | The reason in brackets: `ConnectionRefusedError` or `no daemon.json` means it was not running |
+| `Windows fatal exception` or `Fatal Python error`, then a stack | The helper crashed. Please [open an issue](https://github.com/matinfo-tech/pii-airlock/issues) with these lines |
+| A start line with no `models loaded` or `stopping` line after it | The helper was killed, for example by an antivirus |
+
+To watch it live, stop it and run it in a terminal of its own: `pii-airlock daemon stop`, then
+`pii-airlock daemon run`, and use Claude Code or `pii-airlock detect` in another terminal.
+
 ### Every command takes several seconds
 
 Each command that looks for personal data (`scrub`, `detect`, a hook without the helper) starts Python and loads
