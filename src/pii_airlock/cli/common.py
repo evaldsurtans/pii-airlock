@@ -37,15 +37,20 @@ def _main(
     pass
 
 
-def _build_config(lang: str | None, threshold: float | None) -> Config:
-    """The settings, or a one-line error and exit 1 when a settings file is wrong."""
+def _overrides(lang: str | None, threshold: float | None) -> dict:
+    """The settings `--lang` and `--threshold` change."""
     overrides: dict = {}
     if lang:
         overrides["languages"] = [s.strip() for s in lang.split(",") if s.strip()]
     if threshold is not None:
         overrides["score_threshold"] = threshold
+    return overrides
+
+
+def _build_config(lang: str | None, threshold: float | None) -> Config:
+    """The settings, or a one-line error and exit 1 when a settings file is wrong."""
     try:
-        return load_config(overrides)
+        return load_config(_overrides(lang, threshold))
     except ValueError as exc:  # PolicyError: invalid YAML, unknown key, wrong value
         typer.echo(f"pii-airlock: {exc}", err=True)
         raise typer.Exit(code=1) from None

@@ -14,7 +14,9 @@ your app  ──▶  pii-airlock gateway  ──▶  AI provider
 pii-airlock proxy
 ```
 
-Keep that terminal open. It listens at `http://127.0.0.1:8745` and only your own computer can reach it.
+Keep that terminal open. It listens at `http://127.0.0.1:8745` and only your own computer can reach it. It
+loads the language models first, which takes a few seconds, then opens the port: the first request does not wait
+for them. If a model cannot load, it says why and stops instead of starting.
 
 Seeing `missing httpx / starlette / uvicorn`? You installed without the gateway part.
 Run `pipx reinstall pii-airlock`.

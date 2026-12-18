@@ -8,7 +8,7 @@ A cheat sheet. Run any command with `--help` for the full list of options.
 |---|---|
 | `pii-airlock init` | Guided first-time setup (`--no-hooks` skips the hooks, `--skip-models` the model download) |
 | `pii-airlock download-models` | Download the language models (`--lang fr,en` to choose) |
-| `pii-airlock doctor` | Health check |
+| `pii-airlock doctor` | Health check (`--deep` also loads each model and runs it, a few seconds) |
 | `pii-airlock update` | Check for a new version and upgrade with the tool that installed it (`--check` only looks, `-y` does not ask) |
 | `pii-airlock uninstall` | Remove the hooks, then show how to remove the program (`--purge` also deletes models, key, mappings and settings; `-y` does not ask) |
 | `pii-airlock --version` | Show the version |
@@ -19,7 +19,7 @@ A cheat sheet. Run any command with `--help` for the full list of options.
 |---|---|
 | `pii-airlock scrub [file]` | Replace personal data with placeholders. Reads standard input if no file is given. |
 | `pii-airlock restore [file]` | Put the originals back. Finds the stored maps itself, and stops if two give a placeholder different values; `--map M` picks one map, `-o FILE` writes to a file. |
-| `pii-airlock detect [file]` | List what `scrub` would replace, change nothing. `--json` for scripts; `--lang` and `--threshold` as for `scrub`. |
+| `pii-airlock detect [file]` | List what `scrub` would replace, change nothing. `--json` for scripts; `--lang` and `--threshold` as for `scrub`. Asks the background helper when it is running, which has the models loaded, so it answers in a fraction of a second instead of seconds. |
 
 `scrub` options:
 

@@ -8,6 +8,7 @@ import stat
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -52,8 +53,14 @@ def runtime(mode, monkeypatch):
 @pytest.fixture
 def running(runtime, monkeypatch):
     engine = FakeEngine()
+    engine.overrides = []  # what each request's settings were built with
     monkeypatch.setattr(daemon._Engines, "get", lambda self, config: engine)
-    monkeypatch.setattr(daemon, "load_config", lambda cwd=None: daemon.Config())
+
+    def load_config(overrides=None, cwd=None):
+        engine.overrides.append(overrides)
+        return daemon.Config()
+
+    monkeypatch.setattr(daemon, "load_config", load_config)
     thread = threading.Thread(target=daemon.serve, daemon=True)
     thread.start()
     assert daemon.wait_until_up(5) is not None
@@ -130,7 +137,7 @@ def tcp(monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", base)
     engine = FakeEngine()
     monkeypatch.setattr(daemon._Engines, "get", lambda self, config: engine)
-    monkeypatch.setattr(daemon, "load_config", lambda cwd=None: daemon.Config())
+    monkeypatch.setattr(daemon, "load_config", lambda overrides=None, cwd=None: daemon.Config())
     thread = threading.Thread(target=daemon.serve, daemon=True)
     thread.start()
     assert daemon.wait_until_up(5) is not None
@@ -252,3 +259,49 @@ def test_spawn_detaches_a_real_daemon_process(tmp_path, monkeypatch):
         assert reply is not None and reply["pid"] != os.getpid()
     finally:
         daemon.call({"op": "stop"})
+
+
+class Started:
+    """A spawned daemon process: still running (None), or exited with `code`."""
+
+    def __init__(self, code=None):
+        self.code = code
+
+    def poll(self):
+        return self.code
+
+
+def test_wait_for_returns_once_the_daemon_answers(running):
+    assert daemon.wait_for(Started(), 5) is True
+
+
+def test_wait_for_gives_up_when_the_spawned_daemon_fails(runtime):
+    start = time.monotonic()
+    assert daemon.wait_for(Started(code=1), 5) is False
+    assert time.monotonic() - start < 2
+
+
+def test_wait_for_waits_on_another_daemon_that_holds_the_lock(runtime):
+    """Exit code 0: another daemon is starting. Wait for it, up to the time given."""
+    start = time.monotonic()
+    assert daemon.wait_for(Started(code=0), 0.3) is False
+    assert time.monotonic() - start >= 0.3
+
+
+def test_a_request_may_set_the_languages_and_threshold(running):
+    overrides = {"languages": ["fr"], "score_threshold": 0.7}
+    assert daemon.detect(None, ["mail jean@acme.fr"], overrides) == [
+        [("EMAIL_ADDRESS", 5, 17, 1.0)]]
+    assert running.overrides[-1] == overrides
+
+
+def test_a_hook_request_carries_no_overrides(running):
+    daemon.detect(None, ["hi"])
+    assert running.overrides[-1] is None
+
+
+@pytest.mark.parametrize("overrides", [{"hook_on_error": "open"}, {"allow_list": ["x"]},
+                                       {"languages": ["en"], "entity_actions": {}}])
+def test_a_request_cannot_change_the_rest_of_the_policy(running, overrides):
+    with pytest.raises(daemon.DaemonError, match="may only change languages, score_threshold"):
+        daemon.detect(None, ["mail jean@acme.fr"], overrides)

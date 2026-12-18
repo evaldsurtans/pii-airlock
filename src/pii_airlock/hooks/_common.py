@@ -67,7 +67,7 @@ def _error_text(exc: BaseException) -> str:
     detail = str(exc) or type(exc).__name__
     if isinstance(exc, SystemExit):
         detail = "a library exited during detection (missing spaCy model?)"
-    return (f"{detail} Run `pii-airlock doctor`, or set `hook_on_error: open` "
+    return (f"{detail} Run `pii-airlock doctor --deep`, or set `hook_on_error: open` "
             "to skip checks.")
 
 
@@ -254,21 +254,46 @@ _NAMES_NOT_CHECKED = ("pii-airlock: names and places were not checked: the backg
                       "phones, IDs, secrets).")
 
 
+# How long a hook waits for the daemon it just started to open its socket (Python start
+# and imports, not the models). Past that, it loads the models itself.
+_DAEMON_START_WAIT = 10.0
+
+
+def _from_daemon(config: Config, cwd: str | None,
+                 chunks: list[str]) -> list[list[tuple]] | None:
+    """The daemon's detections for `chunks`, or None to analyze in this process.
+
+    With `hook_daemon: auto` a daemon that is not running is started. With the in-process
+    fallback, this call then waits for it rather than load the same models here at the
+    same time, which would double the work on a cold start. A DaemonError (detection
+    failed) propagates: the caller fails closed.
+    """
+    if config.hook_daemon == "off":
+        return None
+    found = daemon.detect(cwd, chunks)
+    if found is not None or config.hook_daemon != "auto":
+        return found
+    try:
+        started = daemon.spawn(cwd)
+    except OSError:
+        return None
+    if config.hook_fallback == "regex":
+        return None  # the regex fallback answers now; the daemon serves the next call
+    if not daemon.wait_for(started, _DAEMON_START_WAIT):
+        return None
+    return daemon.detect(cwd, chunks)
+
+
 def _analyze(config: Config, event: dict, texts: list[str]) -> tuple[Results, bool]:
     """(chunk, detections) for every chunk of `texts`, via the daemon if it answers, and
     whether names and places were looked for (not when the regex fallback stood in)."""
     chunks = [c for text in texts if text and text.strip() for c in _chunks(text)]
     if not chunks:
         return [], True
-    cwd = event.get("cwd") or None
-    if config.hook_daemon != "off":
-        found = daemon.detect(cwd, chunks)  # DaemonError: detection failed, fail closed
-        if found is not None:
-            return [(chunk, [Detection(*d) for d in dets])
-                    for chunk, dets in zip(chunks, found, strict=True)], True
-        if config.hook_daemon == "auto":
-            with contextlib.suppress(OSError):
-                daemon.spawn(cwd)  # ready for the next call; this one runs here
+    found = _from_daemon(config, event.get("cwd") or None, chunks)
+    if found is not None:
+        return [(chunk, [Detection(*d) for d in dets])
+                for chunk, dets in zip(chunks, found, strict=True)], True
     # `hook_daemon: off` with the regex fallback is a choice: nothing to tell then.
     regex_only = config.hook_fallback == "regex"
     engine = ScrubEngine(config, regex_only=regex_only)

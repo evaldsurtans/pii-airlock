@@ -27,6 +27,7 @@ a `·` is information only.
 Models:  spaCy, /Users/you/.local/share/pii-airlock/models
   ✓ en_core_web_md
   ✓ fr_core_news_md
+  · Load test: skipped (`pii-airlock doctor --deep` loads each model)
 
 Hooks:
   ✓ Claude Code: hooks (user)
@@ -40,6 +41,7 @@ Hooks:
 | Mapping self-test | An internal self-test failed. Reinstall and report a bug if it persists. |
 | A model, `missing` | Name-spotting models are not installed. Run `pii-airlock download-models`. |
 | A model, other reason | The model is there but spaCy cannot run it, usually on a Python that is too new. The line says what to run. |
+| Load test | Information only. Loading the models takes seconds, so `doctor` checks that they are installed; `pii-airlock doctor --deep` also loads each one and runs it on a sentence. On Python 3.15 and later it always does. |
 | A model, `·` | Information only: a stand-in size is used, or the model lives inside pipx's environment, which a reinstall replaces. `pii-airlock download-models` fixes both. |
 | Hooks | Information only. Which AI tools are guarded, and whether the speed-up helper for hooks is running. |
 
@@ -110,5 +112,7 @@ py smoke.py
 :::
 
 It prints one line per check, `PASS` or `FAIL` with the reason, and a summary such as `25 passed, 0 failed`. It
-takes about a minute. If a check fails, [open an issue](https://github.com/matinfo-tech/pii-airlock/issues) with the
+takes about a minute, and longer on a computer where loading the models is slow: most checks start a new
+`pii-airlock` command, which loads them (see
+[Every command takes several seconds](/guide/troubleshooting#every-command-takes-several-seconds)). If a check fails, [open an issue](https://github.com/matinfo-tech/pii-airlock/issues) with the
 whole report: it holds only the fake data of the test.

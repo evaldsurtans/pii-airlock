@@ -146,6 +146,7 @@ class _NoisyEngine:
 def _reply(monkeypatch, capsys, event):
     monkeypatch.setattr(common.daemon, "detect", lambda cwd, texts: None)
     monkeypatch.setattr(common.daemon, "spawn", lambda cwd=None: None)
+    monkeypatch.setattr(common.daemon, "wait_for", lambda started, seconds: False)
     monkeypatch.setattr(common, "ScrubEngine", _NoisyEngine)
     monkeypatch.setattr(common, "load_config", lambda **_k: Config())
     monkeypatch.setattr(common.sys, "stdin", io.StringIO(json.dumps(event)))

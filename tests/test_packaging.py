@@ -29,7 +29,7 @@ def test_the_command_pins_the_library_at_its_own_version():
 
 def test_only_the_command_distribution_installs_the_command():
     assert "scripts" not in CORE
-    assert APP["scripts"] == {"pii-airlock": "pii_airlock.cli:app"}
+    assert APP["scripts"] == {"pii-airlock": "pii_airlock._launch:main"}
 
 
 def test_old_install_commands_still_resolve():

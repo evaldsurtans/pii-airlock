@@ -71,7 +71,7 @@ See [Placeholders explained](/customize/placeholders).
 | `hook_max_file_bytes` | `2000000` | Larger files count as a detection failure. For a Read of some lines (`offset`, `limit`), the size of those lines counts. |
 | `hook_daemon` | `auto` | Keep models loaded between calls. `off` disables it. |
 | `hook_daemon_idle_minutes` | `30` | Stop the helper after this much idle time |
-| `hook_fallback` | `inprocess` | If the helper is down: load models, or `regex` for fast pattern-only checks that do not find names or places |
+| `hook_fallback` | `inprocess` | If the helper is down: start it and wait for it (or load the models in the hook if it cannot start), or `regex` for fast pattern-only checks that do not find names or places |
 
 ## Gateway
 

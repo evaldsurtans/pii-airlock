@@ -27,6 +27,8 @@ def proxy(
       OPENAI_BASE_URL=http://127.0.0.1:8745/openai
       ANTHROPIC_BASE_URL=http://127.0.0.1:8745/anthropic
     """
+    from ..engine import ScrubEngine
+    from ..errors import AirlockError
     from ..proxy import run
 
     config = _build_config(lang, None)
@@ -46,7 +48,12 @@ def proxy(
                f"http://{host}:{port}/anthropic", err=True)
     typer.echo("  Gemini    -> base path           = "
                f"http://{host}:{port}/gemini", err=True)
-    run(host=host, port=port, config=config, upstreams=upstreams or None)
+    typer.echo("Loading the models; the port opens when they are ready.", err=True)
+    try:
+        run(host=host, port=port, upstreams=upstreams or None, engine=ScrubEngine(config))
+    except AirlockError as exc:  # a model that cannot load, a missing package
+        typer.echo(f"pii-airlock: {exc}", err=True)
+        raise typer.Exit(code=1) from None
 
 
 @hook_app.command("pre-tool-use")

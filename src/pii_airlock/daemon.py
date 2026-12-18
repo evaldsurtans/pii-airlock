@@ -194,14 +194,19 @@ def _call_tcp(message: dict, timeout: float) -> dict | None:
             return json.loads(stream.readline())
 
 
-def detect(cwd: str | None, texts: list[str]) -> list[list[tuple]] | None:
+def detect(cwd: str | None, texts: list[str],
+           overrides: dict | None = None) -> list[list[tuple]] | None:
     """Detections per text from the daemon, or None to analyze another way.
 
-    Raises DaemonError when the daemon itself could not detect: the caller must
-    fail closed then, exactly as for an in-process failure.
+    `overrides` changes the settings of this request, as `detect --lang/--threshold` do
+    (only those: see OVERRIDABLE). Raises DaemonError when the daemon itself could not
+    detect: the caller must fail closed then, exactly as for an in-process failure.
     """
     build = build_id()
-    reply = call({"build": build, "cwd": cwd, "texts": texts})
+    message: dict = {"build": build, "cwd": cwd, "texts": texts}
+    if overrides:
+        message["overrides"] = overrides
+    reply = call(message)
     if reply is None or reply.get("build") != build:
         return None  # not running, or older code (it exits on its own)
     if "error" in reply:
@@ -209,10 +214,11 @@ def detect(cwd: str | None, texts: list[str]) -> list[list[tuple]] | None:
     return [[tuple(d) for d in per_text] for per_text in reply["detections"]]
 
 
-def spawn(cwd: str | None = None) -> None:
-    """Start a daemon in the background and return at once.
+def spawn(cwd: str | None = None) -> subprocess.Popen:
+    """Start a daemon in the background and return its process at once.
 
-    If one is already running (or starting), the new process exits right away.
+    If one is already running (or starting), the new process exits right away, with
+    exit code 0.
     """
     directory = runtime_dir()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -226,10 +232,27 @@ def spawn(cwd: str | None = None) -> None:
         else {"creationflags": 0x00000008 | 0x00000200 | 0x08000000}
     )
     with open(log_path(), "ab") as log:
-        subprocess.Popen(
+        return subprocess.Popen(
             cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
             close_fds=True, cwd=str(directory), **detach,
         )
+
+
+def wait_for(started: subprocess.Popen, seconds: float) -> bool:
+    """Whether a daemon answers within `seconds` of `started`, the one just spawned.
+
+    Gives up as soon as `started` fails. An exit code of 0 means another daemon holds
+    the lock and is starting, so the wait goes on for that one. Answering means the
+    socket is up, not that the models are loaded: a request then waits for them.
+    """
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if call({"op": "ping"}, timeout=1.0) is not None:
+            return True
+        if started.poll() not in (None, 0):
+            return False
+        time.sleep(0.05)
+    return False
 
 
 def wait_until_up(seconds: float) -> dict | None:
@@ -243,6 +266,18 @@ def wait_until_up(seconds: float) -> dict | None:
 
 
 # --- server ------------------------------------------------------------------
+
+# The settings a request may change: those of `detect --lang` and `--threshold`. A
+# client cannot loosen the rest of the policy this way.
+OVERRIDABLE = frozenset({"languages", "score_threshold"})
+
+
+def _overrides(value: object) -> dict | None:
+    if not value:
+        return None
+    if not isinstance(value, dict) or not set(value) <= OVERRIDABLE:
+        raise ValueError(f"a request may only change {', '.join(sorted(OVERRIDABLE))}")
+    return value
 
 
 class _Engines:
@@ -322,7 +357,8 @@ class _Core(socketserver.ThreadingMixIn, socketserver.BaseServer):
                 return {"error": "pii-airlock daemon is running older code; restarting"}
             return {"error": "pii-airlock daemon is running newer code; analyzing in-process"}
         texts = [t for t in request.get("texts", []) if isinstance(t, str)]
-        engine = self.engines.get(load_config(cwd=request.get("cwd") or None))
+        config = load_config(_overrides(request.get("overrides")), cwd=request.get("cwd") or None)
+        engine = self.engines.get(config)
         engine.prime(texts)
         return {"detections": [
             [[d.entity_type, d.start, d.end, d.score] for d in engine.detect(t)]

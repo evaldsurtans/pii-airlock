@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import sys
+from typing import Annotated
 
 import typer
 
@@ -99,7 +100,10 @@ def status() -> None:
 
 
 @app.command()
-def doctor() -> None:
+def doctor(
+    deep: Annotated[bool, typer.Option(
+        "--deep", help="Also load each model and run it on a sentence (slower).")] = False,
+) -> None:
     """Health checks for a local pii-airlock installation."""
     from ..config import USER_FILE
 
@@ -125,7 +129,7 @@ def doctor() -> None:
         ("ok", "Mapping self-test", "") if mapping_ok
         else ("fail", "Mapping self-test", "failed (reinstall; report a bug if it persists)"),
     ]
-    models_title, models = _model_lines(config)
+    models_title, models = _model_lines(config, deep)
     hooks = _hook_lines()
 
     failures = sum(state == "fail" for state, _, _ in setup + models)
@@ -183,9 +187,16 @@ def _project_lines() -> list[tuple[str, str, str]]:
                                 f"({config_path(root)}). Review them, then `pii-airlock trust`")]
 
 
-def _model_lines(config) -> tuple[str, list[tuple[str, str, str]]]:
-    """(section detail, one (state, name, detail) line per configured model) for `doctor`."""
+def _model_lines(config, deep: bool = False) -> tuple[str, list[tuple[str, str, str]]]:
+    """(section detail, one (state, name, detail) line per configured model) for `doctor`.
+
+    Loading a spaCy model takes seconds (more on Windows), so it is only done with `deep`,
+    or on Python 3.15 and later, where spaCy 3.8 cannot load one; otherwise a model is
+    checked as installed, with the packages it needs.
+    """
     from .. import models as store
+
+    deep = deep or sys.version_info >= (3, 15)
 
     if config.ner_backend == "gliner":
         if importlib.util.find_spec("gliner"):
@@ -201,8 +212,9 @@ def _model_lines(config) -> tuple[str, list[tuple[str, str, str]]]:
         if not _model_installed(model):
             lines.append(("fail", model, "missing (run `pii-airlock download-models`)"))
             continue
-        # Importable is not enough: spaCy can fail on load (e.g. on a too-new Python).
-        problem = _model_problem(model)
+        # Importable is not enough: spaCy can fail on load (e.g. on a too-new Python),
+        # which only loading shows.
+        problem = _model_problem(model) if deep else store.requirements_problem(model)
         if problem:
             lines.append(("fail", model, problem))
             continue
@@ -217,6 +229,9 @@ def _model_lines(config) -> tuple[str, list[tuple[str, str, str]]]:
                          "reinstall replaces; `pii-airlock download-models` keeps a copy "
                          f"in {store.home()}")
         lines.append(("info", model, "; ".join(notes)) if notes else ("ok", model, ""))
+    if not deep:
+        lines.append(("info", "Load test",
+                      "skipped (`pii-airlock doctor --deep` loads each model)"))
     return f"spaCy, {store.home()}", lines
 
 

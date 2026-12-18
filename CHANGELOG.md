@@ -17,9 +17,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   websites, which the command cannot reach. A card on the home page with its Chrome and Firefox store
   links, a tab in the setup picker, and a page on how it differs from the command. Pick your setup,
   the FAQ and Safety and limits point to it.
+- `scripts/bench.py --startup`: where one command's time goes (Python start, imports, model load, a
+  hook with and without the helper, import time by package), in about a minute. It now runs on
+  Windows, and the script file alone is enough. Troubleshooting has a section on commands that take
+  several seconds, with how to run it.
 
 ### Changed
 
+- `doctor` no longer loads each spaCy model, which took seconds (12 on a Windows computer we
+  were sent numbers from): it checks that each one is installed, with the packages it needs, in
+  about 0.1 second. `doctor --deep` also loads each model and runs it on a sentence, as `doctor`
+  did; on Python 3.15 and later, where spaCy cannot load a model, plain `doctor` still does. A hook
+  error now points to `doctor --deep`, and the smoke kit runs it.
+- The gateway (`pii-airlock proxy`) loads the models before it opens its port, so the first
+  request no longer waits for them (16 s on that Windows computer). A model that cannot load stops
+  the gateway at start with one line saying why, instead of at the first request. `proxy.run()`
+  takes an `engine`.
+- A hook (`pii-airlock hook <event>`) starts without loading Typer, Click and the other
+  commands: 39 fewer modules to read on each prompt and tool call. The command's entry point is
+  now `pii_airlock._launch:main`; `pii_airlock.cli:app` is unchanged, so an older launcher keeps
+  working until the next upgrade rewrites it.
+- `detect` asks the background helper when it is running, whose models are loaded, instead of
+  loading them in its own process: a fraction of a second instead of seconds. It never starts
+  the helper, and checks in its own process when the helper is off, stopped or fails. A request
+  to the helper may set `languages` and `score_threshold` (what `--lang` and `--threshold`
+  change) and nothing else. `scrub` still loads the models itself.
 - Docs: a new logo, the shield and padlock of the PII Airlock browser extension in the docs' teal,
   now shared by both projects (site, favicon, README, social image). The site has crisp corners and
   no gradient title, glow or hover lift.
@@ -29,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A spaCy model that needs a package pii-airlock does not install, such as a transformer model
   (`en_core_web_trf` needs `spacy-curated-transformers`), is reported by name in `doctor` and when
   detection starts, instead of a spaCy error with advice to reinstall pii-airlock or change Python.
+- A hook that found the background helper stopped started it and also loaded the models itself,
+  so both loaded the same models at the same time, doubling the disk and processor work of a cold
+  start. The hook now waits for the helper it started (up to 10 seconds for it to answer), and
+  the helper checks the text; it loads the models itself only if the helper cannot start.
 
 ## [1.1.1] - 2026-12-13
 

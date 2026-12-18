@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -216,10 +217,81 @@ def test_doctor_fails_when_a_model_imports_but_does_not_load(monkeypatch):
     monkeypatch.setattr(health, "_daemon_status", lambda config: "not running")
 
     with pytest.raises(typer.Exit):
-        health.doctor()
+        health.doctor(deep=True)
 
     rendered = unstyle("\n".join(t for t, _ in out))
     assert "✗ en_model: spaCy 3.8 cannot load models" in rendered
+    assert "Load test" not in rendered
+
+
+def _never_load(model):
+    raise AssertionError(f"doctor loaded {model} without --deep")
+
+
+def _doctor_models(monkeypatch, python=(3, 14, 0), load=_never_load,
+                   needs=None, deep=False) -> tuple[int, str]:
+    """(exit code, report) of `doctor` with one installed model.
+
+    `load` stands for loading the model (None if it runs), `needs` for the packages it
+    lacks; `python` is the Python version doctor sees.
+    """
+    from pii_airlock import models
+
+    out = _capture_echo(monkeypatch)
+    monkeypatch.setattr(
+        health, "_config_or_error", lambda: (_fake_config({"en": "en_model"}), None)
+    )
+    monkeypatch.setattr(health, "_missing_proxy_deps", lambda: [])
+    monkeypatch.setattr(health, "_model_installed", lambda model: True)
+    monkeypatch.setattr(health, "_model_problem", load)
+    monkeypatch.setattr(models, "requirements_problem", lambda model: needs)
+    monkeypatch.setattr(models, "in_environment_only", lambda model: False)
+    monkeypatch.setattr(health, "_daemon_status", lambda config: "not running")
+    monkeypatch.setattr(sys, "version_info", python)
+    code = 0
+    try:
+        health.doctor(deep=deep)
+    except typer.Exit as exc:
+        code = exc.exit_code
+    return code, unstyle("\n".join(t for t, _ in out))
+
+
+def test_doctor_does_not_load_the_models_by_default(monkeypatch):
+    code, report = _doctor_models(monkeypatch)
+
+    assert code == 0 and "Everything is ready." in report
+    assert "✓ en_model" in report
+    assert "· Load test: skipped (`pii-airlock doctor --deep` loads each model)" in report
+
+
+def test_doctor_still_flags_a_model_that_needs_a_missing_package(monkeypatch):
+    code, report = _doctor_models(monkeypatch, needs="en_model needs spacy-curated-transformers")
+
+    assert code == 1
+    assert "✗ en_model: en_model needs spacy-curated-transformers" in report
+
+
+def test_doctor_deep_loads_each_model(monkeypatch):
+    loaded: list[str] = []
+
+    def load(model):
+        loaded.append(model)
+        return None
+
+    code, report = _doctor_models(monkeypatch, load=load, deep=True)
+
+    assert loaded == ["en_model"]
+    assert code == 0 and "✓ en_model" in report and "Load test" not in report
+
+
+def test_doctor_loads_the_models_on_a_python_spacy_cannot_run(monkeypatch):
+    """spaCy 3.8 cannot load a model on Python 3.15: only loading shows it, so plain
+    `doctor` loads them there."""
+    code, report = _doctor_models(monkeypatch, python=(3, 15, 0),
+                                  load=lambda model: "spaCy 3.8 cannot load models")
+
+    assert code == 1
+    assert "✗ en_model: spaCy 3.8 cannot load models" in report
 
 
 def _guard(root, text):
@@ -578,6 +650,88 @@ def _detect(tmp_path, monkeypatch, text, *extra):
     src = tmp_path / "notes.txt"
     src.write_text(text)
     return _cli(tmp_path, monkeypatch, "detect", str(src), *extra)
+
+
+def _daemon_answers(monkeypatch, answer):
+    """A running daemon that gives `answer(cwd, texts, overrides)`; the calls, recorded."""
+    from pii_airlock import daemon
+
+    calls = []
+
+    def detect(cwd, texts, overrides=None):
+        calls.append((cwd, texts, overrides))
+        return answer(cwd, texts, overrides)
+
+    monkeypatch.setattr(daemon, "detect", detect)
+    return calls
+
+
+def _no_engine(monkeypatch):
+    from pii_airlock.engine import ScrubEngine
+
+    def fail(self, *_a, **_k):
+        raise AssertionError("detect loaded the models although the daemon answered")
+
+    monkeypatch.setattr(ScrubEngine, "detect", fail)
+
+
+@pytest.mark.parametrize("extra", [[], ["--json"]])
+def test_detect_asks_a_running_daemon(tmp_path, monkeypatch, extra):
+    """Its models are loaded: no load of seconds in this process. Same report as here."""
+    here = _detect(tmp_path, monkeypatch, "call Jean Dupont today", *extra)
+    calls = _daemon_answers(monkeypatch, lambda cwd, texts, overrides: [
+        [("PERSON", 5, 16, 0.85), ("CLIENT", 10, 16, 1.0)]])
+    _no_engine(monkeypatch)
+
+    result = _cli(tmp_path, monkeypatch, "detect", str(tmp_path / "notes.txt"), *extra)
+
+    assert (result.exit_code, result.output) == (here.exit_code, here.output)
+    assert calls == [(str(tmp_path), ["call Jean Dupont today"], {})]
+
+
+def test_detect_sends_its_lang_and_threshold_to_the_daemon(tmp_path, monkeypatch):
+    calls = _daemon_answers(monkeypatch, lambda cwd, texts, overrides: [[]])
+    _no_engine(monkeypatch)
+    (tmp_path / "notes.txt").write_text("nothing here")
+
+    result = _cli(tmp_path, monkeypatch, "detect", str(tmp_path / "notes.txt"),
+                  "--lang", "fr", "--threshold", "0.7")
+
+    assert result.exit_code == 0
+    assert calls[0][2] == {"languages": ["fr"], "score_threshold": 0.7}
+
+
+@pytest.mark.parametrize("reply", ["none", "error"])
+def test_detect_runs_here_when_the_daemon_does_not_answer(tmp_path, monkeypatch, reply):
+    from pii_airlock import daemon
+
+    def answer(cwd, texts, overrides):
+        if reply == "error":
+            raise daemon.DaemonError("model not installed")
+        return None
+
+    calls = _daemon_answers(monkeypatch, answer)
+    result = _detect(tmp_path, monkeypatch, "call Jean Dupont today")
+
+    assert len(calls) == 1
+    assert result.exit_code == 1 and "'Jean Dupont'" in result.output
+
+
+def test_detect_with_the_daemon_off_never_asks_it(tmp_path, monkeypatch):
+    calls = _daemon_answers(monkeypatch, lambda *_a: pytest.fail("asked the daemon"))
+    monkeypatch.setattr(text, "_build_config",
+                        lambda lang, threshold: common.load_config({"hook_daemon": "off"}))
+
+    result = _detect(tmp_path, monkeypatch, "call Jean Dupont today")
+
+    assert result.exit_code == 1 and calls == []
+
+
+def test_detect_never_starts_a_daemon(tmp_path, monkeypatch):
+    from pii_airlock import daemon
+
+    monkeypatch.setattr(daemon, "spawn", lambda cwd=None: pytest.fail("started a daemon"))
+    assert _detect(tmp_path, monkeypatch, "call Jean Dupont today").exit_code == 1
 
 
 def test_detect_exits_1_with_one_line_per_replaced_value(tmp_path, monkeypatch):

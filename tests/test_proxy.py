@@ -546,3 +546,53 @@ def test_blocked_entity_is_refused_without_echoing_the_value():
         "model": "m", "messages": [{"role": "user", "content": "pay FR7630006000011234567890189"}]})
     assert resp.status_code == 403 and "IBAN_CODE×1" in resp.text
     assert "FR76" not in resp.text and hits == []
+
+
+class LoadingEngine(FakeEngine):
+    """FakeEngine that records when its models load, or fails to load them."""
+
+    def __init__(self, calls: list[str], error: Exception | None = None):
+        from pii_airlock.config import Config
+
+        super().__init__()
+        self.config = Config()
+        self.calls, self.error = calls, error
+
+    def load(self):
+        self.calls.append("load")
+        if self.error is not None:
+            raise self.error
+
+
+def test_run_loads_the_models_before_the_port_opens(monkeypatch):
+    uvicorn = pytest.importorskip("uvicorn")
+    from pii_airlock import proxy
+
+    calls: list[str] = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: calls.append("serve"))
+
+    proxy.run(engine=LoadingEngine(calls))
+
+    assert calls == ["load", "serve"]
+
+
+def test_the_gateway_does_not_start_when_a_model_cannot_load(monkeypatch):
+    uvicorn = pytest.importorskip("uvicorn")
+    from typer.testing import CliRunner
+
+    from pii_airlock.cli import app
+    from pii_airlock.errors import ModelNotAvailable
+
+    calls: list[str] = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: calls.append("serve"))
+    monkeypatch.setattr(
+        "pii_airlock.engine.ScrubEngine",
+        lambda config: LoadingEngine(calls, ModelNotAvailable("en_core_web_md is not installed")),
+    )
+
+    result = CliRunner().invoke(app, ["proxy", "--port", "0"])
+
+    assert result.exit_code == 1
+    assert calls == ["load"]  # never served
+    assert "pii-airlock: en_core_web_md is not installed" in result.output
+    assert "Traceback" not in result.output
