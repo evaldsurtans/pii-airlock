@@ -3,9 +3,11 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: ["docs/**", ".github/workflows/docs.yml"]
+    # __init__.py: the nav shows its __version__, so a release redeploys the site.
+    paths: ["docs/**", "src/pii_airlock/__init__.py", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["docs/**", ".github/workflows/docs.yml"]
+    # __init__.py: the nav shows its __version__, so a release redeploys the site.
+    paths: ["docs/**", "src/pii_airlock/__init__.py", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
