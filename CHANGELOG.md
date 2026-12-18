@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request no longer waits for them (16 s on that Windows computer). A model that cannot load stops
   the gateway at start with one line saying why, instead of at the first request. `proxy.run()`
   takes an `engine`.
+- A hook (`pii-airlock hook <event>`) starts without loading Typer, Click and the other
+  commands: 39 fewer modules to read on each prompt and tool call. The command's entry point is
+  now `pii_airlock._launch:main`; `pii_airlock.cli:app` is unchanged, so an older launcher keeps
+  working until the next upgrade rewrites it.
 - Docs: a new logo, the shield and padlock of the PII Airlock browser extension in the docs' teal,
   now shared by both projects (site, favicon, README, social image). The site has crisp corners and
   no gradient title, glow or hover lift.

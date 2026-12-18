@@ -36,7 +36,7 @@ proxy = []
 all = []
 
 [project.scripts]
-pii-airlock = "pii_airlock.cli:app"
+pii-airlock = "pii_airlock._launch:main"
 
 [project.urls]
 Homepage = "https://github.com/matinfo-tech/pii-airlock"
