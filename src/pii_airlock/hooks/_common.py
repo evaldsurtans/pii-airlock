@@ -265,23 +265,37 @@ def _from_daemon(config: Config, cwd: str | None,
 
     With `hook_daemon: auto` a daemon that is not running is started. With the in-process
     fallback, this call then waits for it rather than load the same models here at the
-    same time, which would double the work on a cold start. A DaemonError (detection
-    failed) propagates: the caller fails closed.
+    same time, which would double the work on a cold start. If that daemon does not
+    answer, hooks stop starting new ones for a while (daemon.RETRY_START_AFTER): each
+    would cost the wait and a model load for nothing. A DaemonError (detection failed)
+    propagates: the caller fails closed.
     """
     if config.hook_daemon == "off":
         return None
     found = daemon.detect(cwd, chunks)
     if found is not None or config.hook_daemon != "auto":
         return found
+    if daemon.start_failed_at() is not None:
+        return None
+    daemon.note(f"hook: no daemon answered ({daemon.last_miss()}); starting one")
     try:
         started = daemon.spawn(cwd)
-    except OSError:
+    except OSError as exc:
+        daemon.note(f"hook: cannot start a daemon ({type(exc).__name__})")
         return None
     if config.hook_fallback == "regex":
         return None  # the regex fallback answers now; the daemon serves the next call
-    if not daemon.wait_for(started, _DAEMON_START_WAIT):
-        return None
-    return daemon.detect(cwd, chunks)
+    if daemon.wait_for(started, _DAEMON_START_WAIT):
+        found = daemon.detect(cwd, chunks)
+        if found is not None:
+            return found
+        failure = f"the daemon it started did not answer ({daemon.last_miss()})"
+    else:
+        failure = f"no daemon was up within {_DAEMON_START_WAIT:.0f} s"
+    daemon.mark_start_failed()
+    minutes = daemon.RETRY_START_AFTER / 60
+    daemon.note(f"hook: {failure}; analyzing in-process, no new start for {minutes:.0f} min")
+    return None
 
 
 def _analyze(config: Config, event: dict, texts: list[str]) -> tuple[Results, bool]:

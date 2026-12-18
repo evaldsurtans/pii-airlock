@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import sys
+import time
 from typing import Annotated
 
 import typer
@@ -243,6 +244,11 @@ def _daemon_status(config) -> str:
     reply = daemon.call({"op": "ping"}, timeout=2.0)
     if reply is not None:
         return f"running (pid {reply.get('pid')}, {daemon.transport()} {daemon.endpoint()})"
+    failed_at = daemon.start_failed_at()
+    if failed_at is not None:
+        retry = time.strftime("%H:%M", time.localtime(failed_at + daemon.RETRY_START_AFTER))
+        return (f"not running (the last one started did not answer; hooks analyze in their "
+                f"own process until {retry})")
     return "not running (starts on the next hook call)"
 
 

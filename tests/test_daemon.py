@@ -87,7 +87,8 @@ def test_detection_error_is_raised_for_fail_closed(running):
         daemon.detect(None, ["text"])
 
 
-def test_second_daemon_exits_at_once(running):
+def test_second_daemon_exits_at_once(running, monkeypatch):
+    monkeypatch.setattr(daemon, "_LOCK_WAIT", 0.0)
     assert daemon.serve() == 0
     assert daemon.call({"op": "ping"})["pid"] == os.getpid()
 
@@ -205,6 +206,7 @@ def test_client_sends_no_text_to_a_port_squatter(tcp, monkeypatch):
     info = json.loads(tcp.read_text())
     tcp.write_text(json.dumps({**info, "port": squatter.getsockname()[1]}))
     assert daemon.detect("/p", ["mail jean@acme.fr"]) is None
+    assert daemon.last_miss() == "wrong proof from the port in daemon.json"
     thread.join(5)
     squatter.close()
     assert b"jean@acme.fr" not in b"".join(received)
@@ -305,3 +307,123 @@ def test_a_hook_request_carries_no_overrides(running):
 def test_a_request_cannot_change_the_rest_of_the_policy(running, overrides):
     with pytest.raises(daemon.DaemonError, match="may only change languages, score_threshold"):
         daemon.detect(None, ["mail jean@acme.fr"], overrides)
+
+
+# --- the log: why a daemon stops, refuses, or is not used ---------------------------
+
+
+def test_a_daemon_says_why_it_steps_aside(running, monkeypatch, capsys):
+    monkeypatch.setattr(daemon, "build_id", lambda: "99.0.0+1")
+    assert daemon.detect(None, ["mail jean@acme.fr"]) is None
+    assert "this client 99.0.0+1" in daemon.last_miss()
+    assert "stopping: a client runs newer code (build 99.0.0+1)" in capsys.readouterr().err
+
+
+def test_a_refused_older_client_is_logged_once(running, monkeypatch, capsys):
+    monkeypatch.setattr(daemon, "build_id", lambda: "0.0.1+1")
+    daemon.detect(None, ["hi"])
+    daemon.detect(None, ["hi"])
+    assert capsys.readouterr().err.count("refused a client running older code") == 1
+
+
+def test_a_slow_request_is_logged_without_its_text(running, monkeypatch, capsys):
+    monkeypatch.setattr(daemon, "_SLOW_REQUEST", 0.0)
+    daemon.detect(None, ["hi", "mail jean@acme.fr"])
+    err = capsys.readouterr().err
+    assert "a request of 2 text(s) took" in err and "jean@acme.fr" not in err
+
+
+def test_no_daemon_gives_a_reason(runtime, mode):
+    assert daemon.detect(None, ["x"]) is None
+    assert daemon.last_miss() == ("no socket" if mode == "unix" else "no daemon.json")
+
+
+def test_a_closed_connection_is_a_miss_not_an_answer():
+    class Closed:
+        def readline(self):
+            return b""
+
+    with pytest.raises(ConnectionAbortedError):
+        daemon._read_reply(Closed())
+
+
+def test_note_appends_a_line_to_the_log(runtime):
+    daemon.note("hook: something happened")
+    daemon.note("hook: again")
+    lines = daemon.log_path().read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2 and lines[0].endswith(f"pid {os.getpid()} hook: something happened")
+
+
+def test_note_never_raises(tmp_path, monkeypatch):
+    blocker = tmp_path / "a-file"
+    blocker.write_text("")
+    monkeypatch.setattr(daemon, "runtime_dir", lambda: blocker / "sub")  # cannot be made
+    daemon.note("hook: lost")
+
+
+def test_a_failed_start_pauses_new_starts_for_a_while(runtime):
+    assert daemon.start_failed_at() is None
+    daemon.mark_start_failed()
+    assert daemon.start_failed_at() is not None
+    past = time.time() - daemon.RETRY_START_AFTER - 1
+    os.utime(runtime / "start-failed", (past, past))
+    assert daemon.start_failed_at() is None
+
+
+def test_a_daemon_that_loads_its_models_ends_the_pause(runtime, monkeypatch, capsys):
+    daemon.mark_start_failed()
+    monkeypatch.setattr(daemon._Engines, "get", lambda self, config: FakeEngine())
+    monkeypatch.setattr(daemon, "load_config", lambda overrides=None, cwd=None: daemon.Config())
+    thread = threading.Thread(target=daemon.serve, daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 5
+        while daemon.start_failed_at() is not None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert daemon.start_failed_at() is None
+    finally:
+        daemon.call({"op": "stop"})
+        thread.join(5)
+    err = capsys.readouterr().err
+    assert "models loaded in" in err and "stopping: asked to stop" in err and "stopped" in err
+
+
+def test_a_second_daemon_says_why_it_exits(running, monkeypatch, capsys):
+    monkeypatch.setattr(daemon, "_LOCK_WAIT", 0.0)
+    assert daemon.serve() == 0
+    assert "another daemon is running or starting" in capsys.readouterr().err
+
+
+def test_main_turns_on_crash_reports(monkeypatch):
+    import faulthandler
+
+    enabled = []
+    monkeypatch.setattr(faulthandler, "enable", lambda *a, **k: enabled.append(True))
+    monkeypatch.setattr(daemon, "serve", lambda cwd=None: 0)
+    assert daemon.main(["--cwd", "/p"]) == 0
+    assert enabled == [True]
+
+
+def test_a_new_daemon_takes_the_lock_once_a_leaving_one_frees_it(tmp_path):
+    """An upgraded client makes the old daemon step aside: the new one must not give up
+    while the old one is still exiting."""
+    path = tmp_path / "hook.lock"
+    leaving = open(path, "a+")
+    assert daemon._lock(leaving)
+    threading.Timer(0.3, leaving.close).start()  # the old process exits
+    with open(path, "a+") as starting:
+        assert daemon._take_lock(starting, 5)
+
+
+def test_a_new_daemon_gives_up_on_a_lock_still_held(tmp_path):
+    path = tmp_path / "hook.lock"
+    with open(path, "a+") as running, open(path, "a+") as starting:
+        assert daemon._lock(running)
+        start = time.monotonic()
+        assert not daemon._take_lock(starting, 0.3)
+        assert time.monotonic() - start >= 0.3
+
+
+def test_wait_for_ignores_an_older_daemon_on_its_way_out(running, monkeypatch):
+    monkeypatch.setattr(daemon, "build_id", lambda: "99.0.0+1")  # this client is newer
+    assert daemon.wait_for(Started(), 0.3) is False

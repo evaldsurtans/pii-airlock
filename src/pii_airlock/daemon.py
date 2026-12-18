@@ -90,6 +90,64 @@ def log_path() -> Path:
     return runtime_dir() / "daemon.log"
 
 
+# --- log and failed starts ---------------------------------------------------------
+#
+# The log says why a daemon started, stopped or refused a request, and why a hook could
+# not use it. Reasons only: never a text, a detection or a token.
+
+
+def _stamp(message: str) -> str:
+    return f"{time.strftime('%Y-%m-%d %H:%M:%S')} pid {os.getpid()} {message}"
+
+
+def _say(message: str) -> None:
+    """A line from the daemon: its stderr is the log (the console with `daemon run`)."""
+    print(_stamp(message), file=sys.stderr, flush=True)
+
+
+def note(message: str) -> None:
+    """A line from another process (a hook), appended to the log. Never raises."""
+    try:
+        runtime_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+        with open(log_path(), "a", encoding="utf-8") as log:
+            log.write(_stamp(message) + "\n")
+    except OSError:
+        pass
+
+
+# After a daemon that a hook started never answered, hooks analyze in their own process
+# for this long instead of starting (and waiting for) a new daemon on every call.
+RETRY_START_AFTER = 300.0
+
+
+def _start_failed_path() -> Path:
+    return runtime_dir() / "start-failed"
+
+
+def mark_start_failed() -> None:
+    try:
+        runtime_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+        _start_failed_path().touch()
+    except OSError:
+        pass
+
+
+def start_failed_at() -> float | None:
+    """When a started daemon last failed to answer, if less than RETRY_START_AFTER ago."""
+    try:
+        failed_at = _start_failed_path().stat().st_mtime
+    except OSError:
+        return None
+    return failed_at if time.time() - failed_at < RETRY_START_AFTER else None
+
+
+def _clear_start_failed() -> None:
+    try:
+        _start_failed_path().unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def build_id() -> str:
     """Version plus source mtime: a daemon running older code must not answer."""
     package = Path(__file__).resolve().parent
@@ -130,25 +188,47 @@ class DaemonError(AirlockError, RuntimeError):
     """The daemon ran the request and detection failed (e.g. model missing)."""
 
 
+_last_miss = ""
+
+
+def last_miss() -> str:
+    """Why the last `call` or `detect` got no answer, for the log."""
+    return _last_miss
+
+
+def _missed(reason: str) -> None:
+    global _last_miss
+    _last_miss = reason
+
+
 def call(message: dict, timeout: float = _REPLY_TIMEOUT) -> dict | None:
     """Send one request; the reply, or None if no trusted daemon is reachable."""
     try:
         if transport() == "unix":
             return _call_unix(message, timeout)
         return _call_tcp(message, timeout)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
+        _missed(type(exc).__name__)
         return None
+
+
+def _read_reply(stream) -> dict:
+    line = stream.readline()
+    if not line:  # the daemon closed the connection without answering (it stopped or died)
+        raise ConnectionAbortedError
+    return json.loads(line)
 
 
 def _exchange(sock: socket.socket, message: dict) -> dict:
     sock.sendall(json.dumps(message, ensure_ascii=False).encode("utf-8") + b"\n")
     with sock.makefile("rb") as reply:
-        return json.loads(reply.readline())
+        return _read_reply(reply)
 
 
 def _call_unix(message: dict, timeout: float) -> dict | None:
     path = socket_path()
     if not (_is_private(path.parent, stat.S_IFDIR) and _is_private(path, stat.S_IFSOCK)):
+        _missed("no socket")
         return None
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
         sock.settimeout(_CONNECT_TIMEOUT)
@@ -167,9 +247,11 @@ def _proof(token: str, nonce: str, port: int) -> str:
 def _read_info() -> dict | None:
     path = info_path()
     if not (_is_private(path.parent, stat.S_IFDIR) and _is_private(path, stat.S_IFREG)):
+        _missed("no daemon.json")
         return None
     info = json.loads(path.read_text(encoding="utf-8"))
     if not (isinstance(info.get("port"), int) and isinstance(info.get("token"), str)):
+        _missed("invalid daemon.json")
         return None
     return info
 
@@ -185,13 +267,14 @@ def _call_tcp(message: dict, timeout: float) -> dict | None:
         with sock.makefile("rwb") as stream:
             stream.write(json.dumps({"hello": nonce}).encode() + b"\n")
             stream.flush()
-            proof = json.loads(stream.readline()).get("proof", "")
+            proof = _read_reply(stream).get("proof", "")
             if not hmac.compare_digest(str(proof), _proof(info["token"], nonce, info["port"])):
+                _missed("wrong proof from the port in daemon.json")
                 return None
             stream.write(json.dumps({**message, "token": info["token"]},
                                     ensure_ascii=False).encode("utf-8") + b"\n")
             stream.flush()
-            return json.loads(stream.readline())
+            return _read_reply(stream)
 
 
 def detect(cwd: str | None, texts: list[str],
@@ -207,8 +290,11 @@ def detect(cwd: str | None, texts: list[str],
     if overrides:
         message["overrides"] = overrides
     reply = call(message)
-    if reply is None or reply.get("build") != build:
-        return None  # not running, or older code (it exits on its own)
+    if reply is None:
+        return None
+    if reply.get("build") != build:  # older code (it stops on its own) or newer (it refuses)
+        _missed(f"the daemon runs build {reply.get('build')}, this client {build}")
+        return None
     if "error" in reply:
         raise DaemonError(reply["error"])
     return [[tuple(d) for d in per_text] for per_text in reply["detections"]]
@@ -246,8 +332,12 @@ def wait_for(started: subprocess.Popen, seconds: float) -> bool:
     socket is up, not that the models are loaded: a request then waits for them.
     """
     deadline = time.monotonic() + seconds
+    newest = _build_key(build_id())
     while time.monotonic() < deadline:
-        if call({"op": "ping"}, timeout=1.0) is not None:
+        reply = call({"op": "ping"}, timeout=1.0)
+        # An older daemon is on its way out (it steps aside for this newer client), so its
+        # answer does not count: the one starting in its place does.
+        if reply is not None and _build_key(reply.get("build")) >= newest:
             return True
         if started.poll() not in (None, 0):
             return False
@@ -270,6 +360,9 @@ def wait_until_up(seconds: float) -> dict | None:
 # The settings a request may change: those of `detect --lang` and `--threshold`. A
 # client cannot loosen the rest of the policy this way.
 OVERRIDABLE = frozenset({"languages", "score_threshold"})
+
+# A request that takes longer gets a line in the log.
+_SLOW_REQUEST = 1.0
 
 
 def _overrides(value: object) -> dict | None:
@@ -329,15 +422,23 @@ class _Core(socketserver.ThreadingMixIn, socketserver.BaseServer):
         self.build = build_id()
         self.engines = _Engines()
         self.last_used = time.monotonic()
+        self.logged: set[str] = set()  # refusals already in the log: one line each
 
-    def stop(self) -> None:
+    def stop(self, reason: str) -> None:
+        _say(f"stopping: {reason}")
         threading.Thread(target=self.shutdown, daemon=True).start()
+
+    def _say_once(self, message: str) -> None:
+        if message not in self.logged:
+            self.logged.add(message)
+            _say(message)
 
     def dispatch(self, request: dict) -> dict:
         if self.token is not None:
             if "hello" in request:  # prove we hold the token, without sending it
                 return {"proof": _proof(self.token, str(request["hello"]), self.port)}
             if not hmac.compare_digest(str(request.get("token", "")), self.token):
+                self._say_once("refused a request without the token")
                 return {"error": "unauthorized"}
         return self.answer(request)
 
@@ -346,24 +447,31 @@ class _Core(socketserver.ThreadingMixIn, socketserver.BaseServer):
         if op == "ping":
             return {"pid": os.getpid()}
         if op == "stop":
-            self.stop()
+            self.stop("asked to stop")
             return {"stopping": True}
-        if request.get("build") != self.build:
+        build = request.get("build")
+        if build != self.build:
             # A newer client means the package was upgraded: step aside for a fresh
             # daemon. An older one (another install) is just refused, so two
             # installs never kill each other's daemon in turn.
-            if _build_key(request.get("build")) > _build_key(self.build):
-                self.stop()
+            if _build_key(build) > _build_key(self.build):
+                self.stop(f"a client runs newer code (build {build})")
                 return {"error": "pii-airlock daemon is running older code; restarting"}
+            self._say_once(f"refused a client running older code (build {build})")
             return {"error": "pii-airlock daemon is running newer code; analyzing in-process"}
+        started = time.monotonic()
         texts = [t for t in request.get("texts", []) if isinstance(t, str)]
         config = load_config(_overrides(request.get("overrides")), cwd=request.get("cwd") or None)
         engine = self.engines.get(config)
         engine.prime(texts)
-        return {"detections": [
+        reply = {"detections": [
             [[d.entity_type, d.start, d.end, d.score] for d in engine.detect(t)]
             for t in texts
         ]}
+        took = time.monotonic() - started
+        if took >= _SLOW_REQUEST:  # usually: it waited for the models to load
+            _say(f"a request of {len(texts)} text(s) took {took:.1f} s")
+        return reply
 
 
 class _TcpServer(_Core, socketserver.TCPServer):
@@ -402,6 +510,20 @@ def _lock(handle) -> bool:
     return True
 
 
+# How long a new daemon tries for the lock. A daemon that steps aside for newer code
+# releases it within a second or two; one that keeps running holds it, and the new one exits.
+_LOCK_WAIT = 3.0
+
+
+def _take_lock(handle, seconds: float) -> bool:
+    deadline = time.monotonic() + seconds
+    while not _lock(handle):
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.1)
+    return True
+
+
 def _publish(port: int, token: str) -> None:
     """Write the port and token where clients look, readable by the user only."""
     atomic.write(info_path(), json.dumps({"port": port, "token": token, "pid": os.getpid()}),
@@ -416,8 +538,9 @@ def serve(cwd: str | None = None) -> int:
         print(f"refusing to serve: {directory} is writable by other users", file=sys.stderr)
         return 1
     lock = open(directory / "hook.lock", "a+")  # held (and locked) for our lifetime
-    if not _lock(lock):
-        return 0  # another daemon is running or starting
+    if not _take_lock(lock, _LOCK_WAIT):
+        _say("another daemon is running or starting; exiting")
+        return 0
     config = load_config(cwd=cwd)
     path = socket_path() if transport() == "unix" else info_path()
     path.unlink(missing_ok=True)  # stale: its owner no longer holds the lock
@@ -432,33 +555,50 @@ def serve(cwd: str | None = None) -> int:
         server = _TcpServer(token)
         _publish(server.port, token)
     if threading.current_thread() is threading.main_thread():
-        signal.signal(signal.SIGTERM, lambda *_: server.stop())
-    idle = config.hook_daemon_idle_minutes * 60
+        signal.signal(signal.SIGTERM, lambda *_: server.stop("SIGTERM"))
+    minutes = config.hook_daemon_idle_minutes
+    idle = minutes * 60
 
     def watch_idle() -> None:
         while idle > 0:
             time.sleep(min(idle, 30))
             if time.monotonic() - server.last_used > idle:
-                server.stop()
+                server.stop(f"idle for {minutes} min")
                 return
 
     threading.Thread(target=watch_idle, daemon=True).start()
     # Load the models now, so the first hook call does not wait for them.
     threading.Thread(target=lambda: _preload(server, config), daemon=True).start()
-    print(f"pii-airlock daemon {server.build} pid {os.getpid()} on {path}", file=sys.stderr)
+    _say(f"pii-airlock daemon {server.build} on {path}")
     try:
         server.serve_forever()
     finally:
         server.server_close()
         path.unlink(missing_ok=True)
+        _say("stopped")
     return 0
 
 
 def _preload(server: _Core, config: Config) -> None:
+    started = time.monotonic()
     try:
         server.engines.get(config)
     except (Exception, SystemExit) as exc:  # reported again on each request
-        print(f"model preload failed: {exc}", file=sys.stderr)
+        _say(f"model preload failed: {exc}")
+        return
+    _say(f"models loaded in {time.monotonic() - started:.1f} s")
+    _clear_start_failed()
+
+
+def _report_crashes() -> None:
+    """A crash inside a native library (spaCy, NumPy) kills the process without a Python
+    traceback: faulthandler writes the stack of every thread to stderr, the log."""
+    import faulthandler
+
+    try:
+        faulthandler.enable()
+    except (AttributeError, OSError, RuntimeError, ValueError):
+        pass  # no usable stderr: nowhere to write it anyway
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -466,7 +606,9 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="python -m pii_airlock.daemon")
     parser.add_argument("--cwd", help="project whose config picks the models to preload")
-    return serve(parser.parse_args(argv).cwd)
+    cwd = parser.parse_args(argv).cwd
+    _report_crashes()
+    return serve(cwd)
 
 
 if __name__ == "__main__":

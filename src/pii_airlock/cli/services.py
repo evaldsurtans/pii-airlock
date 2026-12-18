@@ -105,8 +105,11 @@ def daemon_stop() -> None:
 
 @daemon_app.command("status")
 def daemon_status() -> None:
-    """Show whether the daemon is running."""
+    """Show whether the daemon is running, and where its log is."""
+    from .. import daemon
+
     typer.echo(_daemon_status(_build_config(None, None)))
+    typer.echo(f"Log: {daemon.log_path()}")
 
 
 @daemon_app.command("run")
@@ -114,4 +117,4 @@ def daemon_run() -> None:
     """Run the daemon in the foreground (for launchd/systemd or debugging)."""
     from .. import daemon
 
-    raise typer.Exit(code=daemon.serve(str(Path.cwd())))
+    raise typer.Exit(code=daemon.main(["--cwd", str(Path.cwd())]))

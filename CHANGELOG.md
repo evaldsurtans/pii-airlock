@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A hook no longer starts a new hook daemon on every call when the daemon does not stay up (seen on Windows,
+  where each prompt then took about 8 seconds). After a started daemon fails to answer, hooks check in their own
+  process for 5 minutes, and `pii-airlock daemon status` says so.
+- The daemon log now tells why: each line has a time and a process id; it records how long the models took to
+  load, why the daemon stopped, refused a client or exited at start, requests slower than 1 second, and why a
+  hook could not use it. A crash in a native library writes the stack of every thread there. The log never holds
+  text or detections. `pii-airlock daemon status` shows where the log is.
+
 ### Changed
 
 - Docs: on Windows, Install and Quick start first add Python 3.14 (`py install 3.14`) next to the
