@@ -14,7 +14,26 @@ import typer
 from .. import mapping_crypto
 from ..mapping import ANY_TOKEN_RE, AmbiguousRestore, Mapping, merge_for_restore
 from ..token_key import new_mapping
-from .common import _build_config, app
+from .common import _build_config, _overrides, app
+
+
+def _detect_with_daemon(config, text: str, overrides: dict) -> list | None:
+    """The detections of the running hook daemon, whose models are loaded, or None to
+    detect in this process. Never starts one: `daemon start` and the hooks do that.
+
+    A daemon that could not detect gives None too: this process then fails the same way,
+    with the CLI's own message.
+    """
+    from .. import daemon
+    from ..engine import Detection
+
+    if config.hook_daemon == "off" or not text.strip():
+        return None
+    try:
+        found = daemon.detect(str(Path.cwd()), [text], overrides)
+    except daemon.DaemonError:
+        return None
+    return None if found is None else [Detection(*d) for d in found[0]]
 
 
 def _policy_tokenizer(config, mapping):
@@ -229,8 +248,11 @@ def detect(
     text = _read_input(file, binary=False)
     assert isinstance(text, str)
 
+    found = _detect_with_daemon(config, text, _overrides(lang, threshold))
+    if found is None:
+        found = ScrubEngine(config).detect(text)
     # As `scrub` replaces them: overlapping detections are one value.
-    found = _dedupe_overlaps(ScrubEngine(config).detect(text))
+    found = _dedupe_overlaps(found)
     if as_json:
         typer.echo(json.dumps([{"entity": d.entity_type, "start": d.start, "end": d.end,
                                 "score": d.score, "text": d.text(text)} for d in found],

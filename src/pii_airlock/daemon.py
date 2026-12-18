@@ -194,14 +194,19 @@ def _call_tcp(message: dict, timeout: float) -> dict | None:
             return json.loads(stream.readline())
 
 
-def detect(cwd: str | None, texts: list[str]) -> list[list[tuple]] | None:
+def detect(cwd: str | None, texts: list[str],
+           overrides: dict | None = None) -> list[list[tuple]] | None:
     """Detections per text from the daemon, or None to analyze another way.
 
-    Raises DaemonError when the daemon itself could not detect: the caller must
-    fail closed then, exactly as for an in-process failure.
+    `overrides` changes the settings of this request, as `detect --lang/--threshold` do
+    (only those: see OVERRIDABLE). Raises DaemonError when the daemon itself could not
+    detect: the caller must fail closed then, exactly as for an in-process failure.
     """
     build = build_id()
-    reply = call({"build": build, "cwd": cwd, "texts": texts})
+    message: dict = {"build": build, "cwd": cwd, "texts": texts}
+    if overrides:
+        message["overrides"] = overrides
+    reply = call(message)
     if reply is None or reply.get("build") != build:
         return None  # not running, or older code (it exits on its own)
     if "error" in reply:
@@ -261,6 +266,18 @@ def wait_until_up(seconds: float) -> dict | None:
 
 
 # --- server ------------------------------------------------------------------
+
+# The settings a request may change: those of `detect --lang` and `--threshold`. A
+# client cannot loosen the rest of the policy this way.
+OVERRIDABLE = frozenset({"languages", "score_threshold"})
+
+
+def _overrides(value: object) -> dict | None:
+    if not value:
+        return None
+    if not isinstance(value, dict) or not set(value) <= OVERRIDABLE:
+        raise ValueError(f"a request may only change {', '.join(sorted(OVERRIDABLE))}")
+    return value
 
 
 class _Engines:
@@ -340,7 +357,8 @@ class _Core(socketserver.ThreadingMixIn, socketserver.BaseServer):
                 return {"error": "pii-airlock daemon is running older code; restarting"}
             return {"error": "pii-airlock daemon is running newer code; analyzing in-process"}
         texts = [t for t in request.get("texts", []) if isinstance(t, str)]
-        engine = self.engines.get(load_config(cwd=request.get("cwd") or None))
+        config = load_config(_overrides(request.get("overrides")), cwd=request.get("cwd") or None)
+        engine = self.engines.get(config)
         engine.prime(texts)
         return {"detections": [
             [[d.entity_type, d.start, d.end, d.score] for d in engine.detect(t)]

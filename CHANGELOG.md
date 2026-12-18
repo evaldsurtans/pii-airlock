@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   commands: 39 fewer modules to read on each prompt and tool call. The command's entry point is
   now `pii_airlock._launch:main`; `pii_airlock.cli:app` is unchanged, so an older launcher keeps
   working until the next upgrade rewrites it.
+- `detect` asks the background helper when it is running, whose models are loaded, instead of
+  loading them in its own process: a fraction of a second instead of seconds. It never starts
+  the helper, and checks in its own process when the helper is off, stopped or fails. A request
+  to the helper may set `languages` and `score_threshold` (what `--lang` and `--threshold`
+  change) and nothing else. `scrub` still loads the models itself.
 - Docs: a new logo, the shield and padlock of the PII Airlock browser extension in the docs' teal,
   now shared by both projects (site, favicon, README, social image). The site has crisp corners and
   no gradient title, glow or hover lift.

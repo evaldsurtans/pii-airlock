@@ -53,8 +53,14 @@ def runtime(mode, monkeypatch):
 @pytest.fixture
 def running(runtime, monkeypatch):
     engine = FakeEngine()
+    engine.overrides = []  # what each request's settings were built with
     monkeypatch.setattr(daemon._Engines, "get", lambda self, config: engine)
-    monkeypatch.setattr(daemon, "load_config", lambda cwd=None: daemon.Config())
+
+    def load_config(overrides=None, cwd=None):
+        engine.overrides.append(overrides)
+        return daemon.Config()
+
+    monkeypatch.setattr(daemon, "load_config", load_config)
     thread = threading.Thread(target=daemon.serve, daemon=True)
     thread.start()
     assert daemon.wait_until_up(5) is not None
@@ -131,7 +137,7 @@ def tcp(monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", base)
     engine = FakeEngine()
     monkeypatch.setattr(daemon._Engines, "get", lambda self, config: engine)
-    monkeypatch.setattr(daemon, "load_config", lambda cwd=None: daemon.Config())
+    monkeypatch.setattr(daemon, "load_config", lambda overrides=None, cwd=None: daemon.Config())
     thread = threading.Thread(target=daemon.serve, daemon=True)
     thread.start()
     assert daemon.wait_until_up(5) is not None
@@ -280,3 +286,22 @@ def test_wait_for_waits_on_another_daemon_that_holds_the_lock(runtime):
     start = time.monotonic()
     assert daemon.wait_for(Started(code=0), 0.3) is False
     assert time.monotonic() - start >= 0.3
+
+
+def test_a_request_may_set_the_languages_and_threshold(running):
+    overrides = {"languages": ["fr"], "score_threshold": 0.7}
+    assert daemon.detect(None, ["mail jean@acme.fr"], overrides) == [
+        [("EMAIL_ADDRESS", 5, 17, 1.0)]]
+    assert running.overrides[-1] == overrides
+
+
+def test_a_hook_request_carries_no_overrides(running):
+    daemon.detect(None, ["hi"])
+    assert running.overrides[-1] is None
+
+
+@pytest.mark.parametrize("overrides", [{"hook_on_error": "open"}, {"allow_list": ["x"]},
+                                       {"languages": ["en"], "entity_actions": {}}])
+def test_a_request_cannot_change_the_rest_of_the_policy(running, overrides):
+    with pytest.raises(daemon.DaemonError, match="may only change languages, score_threshold"):
+        daemon.detect(None, ["mail jean@acme.fr"], overrides)

@@ -19,7 +19,7 @@ A cheat sheet. Run any command with `--help` for the full list of options.
 |---|---|
 | `pii-airlock scrub [file]` | Replace personal data with placeholders. Reads standard input if no file is given. |
 | `pii-airlock restore [file]` | Put the originals back. Finds the stored maps itself, and stops if two give a placeholder different values; `--map M` picks one map, `-o FILE` writes to a file. |
-| `pii-airlock detect [file]` | List what `scrub` would replace, change nothing. `--json` for scripts; `--lang` and `--threshold` as for `scrub`. |
+| `pii-airlock detect [file]` | List what `scrub` would replace, change nothing. `--json` for scripts; `--lang` and `--threshold` as for `scrub`. Asks the background helper when it is running, which has the models loaded, so it answers in a fraction of a second instead of seconds. |
 
 `scrub` options:
 
