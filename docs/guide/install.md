@@ -40,8 +40,17 @@ pipx install --python python3.14 pii-airlock
 pipx install pii-airlock
 ```
 ```powershell [Windows]
+py install 3.14
 pipx install --python 3.14 pii-airlock
 ```
+:::
+
+::: tip Python 3.14 on Windows
+pipx does not download Python: `--python 3.14` uses a Python 3.14 that is already installed. python.org now
+installs 3.15, so `py install 3.14` adds 3.14 next to it with the Python install manager (`py list` shows the
+versions you have). If `py install` is not a command, you have the older `py` launcher: get Python 3.14 from
+[python.org](https://www.python.org/downloads/windows/) or run `winget install --id Python.Python.3.14 -e`, then
+open a new terminal. Keep 3.15: nothing needs to be uninstalled.
 :::
 
 ::: tip Already use uv?
@@ -54,7 +63,8 @@ gateway, and Word and PDF support.
 
 ::: warning Why Python 3.14 on macOS and Windows
 Homebrew's default Python, and the newest one on python.org, is now 3.15. spaCy, which pii-airlock uses to spot
-names, cannot load a model on Python 3.15 yet, so the commands above ask for 3.14. On Linux the system Python
+names, cannot load a model on Python 3.15 yet, so the commands above install 3.14 next to it and use it. On
+Linux the system Python
 (3.12 on Ubuntu 24.04, 3.13 on Debian 13) works as is. If you installed on 3.15, `pii-airlock init` and
 `pii-airlock doctor` say the models cannot load and give the command that reinstalls on 3.14 with the tool you
 used, such as `pipx reinstall --python python3.14 pii-airlock` or

@@ -31,9 +31,13 @@ pipx install --python python3.14 pii-airlock
 pipx install pii-airlock
 ```
 ```powershell [Windows]
+py install 3.14
 pipx install --python 3.14 pii-airlock
 ```
 :::
+
+On macOS and Windows the first line adds Python 3.14, which pii-airlock needs, next to the 3.15 that is now the
+default (see [Why Python 3.14](/guide/install#install-pii-airlock)).
 
 pipx puts pii-airlock in its own private space, so it never interferes with your other Python projects.
 Prefer Homebrew or pip? See [Install](/guide/install) and [Install, advanced](/reference/install-advanced).
