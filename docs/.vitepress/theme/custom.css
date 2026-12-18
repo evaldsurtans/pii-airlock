@@ -1,7 +1,8 @@
 /**
  * pii-airlock theme: calm, precise, trustworthy.
- * One deep teal "vault" accent on a neutral ink scale. No external fonts,
- * no third-party requests: a privacy tool's docs load nothing from anyone else.
+ * One deep teal "vault" accent on a neutral ink scale, crisp corners, no gradients, glows or
+ * motion for show. No external fonts, no third-party requests: a privacy tool's docs load
+ * nothing from anyone else.
  */
 
 :root {
@@ -19,10 +20,9 @@
   --vp-font-family-base: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --vp-font-family-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(115deg, #0f766e 20%, #0ea5e9 80%);
-  --vp-home-hero-image-background-image: radial-gradient(closest-side, rgba(20, 184, 166, 0.28), transparent);
-  --vp-home-hero-image-filter: blur(56px);
+  /* Corners: boxes, buttons and code blocks, then small chips, tabs and keys */
+  --airlock-radius: 4px;
+  --airlock-radius-sm: 2px;
 }
 
 .dark {
@@ -34,8 +34,6 @@
   --vp-button-brand-bg: #0f766e;
   --vp-button-brand-hover-bg: #0d9488;
   --vp-button-brand-active-bg: #115e59;
-
-  --vp-home-hero-name-background: linear-gradient(115deg, #2dd4bf 20%, #38bdf8 80%);
 }
 
 /* Headings: a touch tighter, more editorial */
@@ -46,24 +44,6 @@
   letter-spacing: -0.02em;
 }
 
-/* Feature cards: quiet lift on hover */
-.VPFeature {
-  transition: border-color 0.25s, transform 0.25s;
-}
-.VPFeature:hover {
-  border-color: var(--vp-c-brand-2);
-  transform: translateY(-2px);
-}
-
-/* Feature icons: brand-tinted plate instead of the default grey */
-.VPFeature .VPImage {
-  position: relative;
-  z-index: 1;
-}
-.VPFeature .icon {
-  background-color: var(--vp-c-brand-soft);
-  border-radius: 10px;
-}
 .VPFeature .details code {
   font-size: 0.85em;
 }
@@ -81,6 +61,7 @@
 /* Custom containers: tinted left edge, calmer background */
 .vp-doc .custom-block {
   border-left-width: 4px;
+  border-radius: var(--airlock-radius);
 }
 .vp-doc .custom-block.danger {
   border-left-color: #e11d48;
@@ -103,4 +84,59 @@
 /* The before/after demo block on the landing page */
 .vp-doc .language-text pre {
   line-height: 1.7;
+}
+
+/*
+ * Corners. The default theme rounds its parts one by one (no shared variable), so each is
+ * set here. ":root" matches the specificity of the theme's scoped rules; this file loads
+ * after them. Left round on purpose: the appearance switch and true circles.
+ */
+:root .VPButton.medium,
+:root .VPButton.big,
+:root .VPFeature,
+:root .VPDocFooter .pager-link,
+:root .VPMenu,
+:root .VPLocalNavOutlineDropdown .items,
+:root .VPNavScreenAppearance,
+:root .VPSkipLink,
+:root .NotFound .link,
+:root .DocSearch-Button,
+.vp-doc .custom-block div[class*='language-'] {
+  border-radius: var(--airlock-radius);
+}
+.vp-doc .custom-block .vp-code-group .tabs {
+  border-radius: var(--airlock-radius) var(--airlock-radius) 0 0;
+}
+:root .VPMenuLink .link,
+:root .VPBadge,
+:root .VPLocalSearchBox .search-keyboard-shortcuts kbd {
+  border-radius: var(--airlock-radius-sm);
+}
+:root .DocSearch-Button .DocSearch-Button-Key {
+  border-radius: var(--airlock-radius-sm) 0 0 var(--airlock-radius-sm);
+}
+:root .DocSearch-Button .DocSearch-Button-Key + .DocSearch-Button-Key {
+  border-radius: 0 var(--airlock-radius-sm) var(--airlock-radius-sm) 0;
+}
+
+/* Below 640px code blocks run edge to edge and stay square, except inside list items. */
+@media (max-width: 639px) {
+  .vp-doc li div[class*='language-'] {
+    border-radius: var(--airlock-radius) 0 0 var(--airlock-radius);
+  }
+}
+@media (min-width: 640px) {
+  .vp-doc div[class*='language-'],
+  .vp-block {
+    border-radius: var(--airlock-radius);
+  }
+  .vp-doc .vp-code-group .tabs {
+    border-radius: var(--airlock-radius) var(--airlock-radius) 0 0;
+  }
+}
+/* Below 768px the search box is a full-screen sheet. */
+@media (min-width: 768px) {
+  :root .VPLocalSearchBox .shell {
+    border-radius: var(--airlock-radius);
+  }
 }

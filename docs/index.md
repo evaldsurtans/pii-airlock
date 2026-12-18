@@ -5,7 +5,7 @@ hero:
   text: Use AI without sharing real personal data
   tagline: Names, emails, phone numbers and passwords are swapped for placeholders before your text leaves your computer, then put back in the answer.
   image:
-    src: /logo.svg
+    src: /logo.png
     alt: pii-airlock
   actions:
     - theme: brand
@@ -25,7 +25,7 @@ hero:
       link: /guide/what-is-it
 features:
   - icon:
-      src: /icons/shield-lock.svg
+      src: /icons/laptop.svg
       alt: ''
       width: 28
       height: 28

@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   links, a tab in the setup picker, and a page on how it differs from the command. Pick your setup,
   the FAQ and Safety and limits point to it.
 
+### Changed
+
+- Docs: a new logo, the shield and padlock of the PII Airlock browser extension in the docs' teal,
+  now shared by both projects (site, favicon, README, social image). The site has crisp corners and
+  no gradient title, glow or hover lift.
+
 ### Fixed
 
 - A spaCy model that needs a package pii-airlock does not install, such as a transformer model

@@ -43,14 +43,8 @@ const sites = ['ChatGPT', 'Claude', 'Gemini', 'Copilot', 'Perplexity', 'Poe', 'L
   margin: 24px 0;
   padding: 22px 24px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, var(--vp-c-brand-soft), transparent 55%),
-    var(--vp-c-bg-soft);
-  transition: border-color 0.25s;
-}
-.extension-card:hover {
-  border-color: var(--vp-c-brand-2);
+  border-radius: var(--airlock-radius);
+  background: var(--vp-c-bg-soft);
 }
 .extension-head {
   display: flex;
@@ -64,8 +58,9 @@ const sites = ['ChatGPT', 'Claude', 'Gemini', 'Copilot', 'Perplexity', 'Poe', 'L
   justify-content: center;
   width: 48px;
   height: 48px;
-  border-radius: 10px;
-  background-color: var(--vp-c-brand-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--airlock-radius);
+  background-color: var(--vp-c-bg);
 }
 .extension-kicker {
   margin: 0;
@@ -96,7 +91,7 @@ const sites = ['ChatGPT', 'Claude', 'Gemini', 'Copilot', 'Perplexity', 'Poe', 'L
   margin: 0;
   padding: 3px 11px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 20px;
+  border-radius: var(--airlock-radius-sm);
   background: var(--vp-c-bg);
   font-size: 0.85em;
   color: var(--vp-c-text-2);
@@ -115,16 +110,20 @@ const sites = ['ChatGPT', 'Claude', 'Gemini', 'Copilot', 'Perplexity', 'Poe', 'L
   display: inline-block;
   padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 20px;
+  border-radius: var(--airlock-radius);
   font-size: 0.9em;
   font-weight: 600;
   line-height: 38px;
   text-decoration: none !important;
   transition: background-color 0.25s, border-color 0.25s, color 0.25s;
 }
+.extension-button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
 .extension-button.brand {
   background-color: var(--vp-button-brand-bg);
-  color: #fff;
+  color: var(--vp-button-brand-text);
 }
 .extension-button.brand:hover {
   background-color: var(--vp-button-brand-hover-bg);
