@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   about 0.1 second. `doctor --deep` also loads each model and runs it on a sentence, as `doctor`
   did; on Python 3.15 and later, where spaCy cannot load a model, plain `doctor` still does. A hook
   error now points to `doctor --deep`, and the smoke kit runs it.
+- The gateway (`pii-airlock proxy`) loads the models before it opens its port, so the first
+  request no longer waits for them (16 s on that Windows computer). A model that cannot load stops
+  the gateway at start with one line saying why, instead of at the first request. `proxy.run()`
+  takes an `engine`.
 - Docs: a new logo, the shield and padlock of the PII Airlock browser extension in the docs' teal,
   now shared by both projects (site, favicon, README, social image). The site has crisp corners and
   no gradient title, glow or hover lift.

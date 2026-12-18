@@ -321,10 +321,20 @@ def run(
     port: int = 8745,
     config: Config | None = None,
     upstreams: dict[str, str] | None = None,
+    engine=None,
 ) -> None:
-    """Run the gateway with uvicorn (blocking)."""
+    """Run the gateway with uvicorn (blocking).
+
+    The models load before the port opens, so the first request does not wait for them
+    and a model that cannot load stops the gateway here (ModelNotAvailable).
+    """
     _require_deps()
     import uvicorn
 
-    app = build_app(config, upstreams)
+    from .engine import ScrubEngine
+
+    if engine is None:
+        engine = ScrubEngine(config or load_config())
+    app = build_app(engine.config, upstreams, engine=engine)  # checks the settings first
+    engine.load()
     uvicorn.run(app, host=host, port=port, log_level="warning")
