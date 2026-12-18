@@ -7,6 +7,7 @@ hero:
   image:
     src: /logo.png
     alt: pii-airlock
+    width: 270
   actions:
     - theme: brand
       text: I use Claude Code or Copilot
