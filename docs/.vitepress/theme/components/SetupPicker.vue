@@ -115,7 +115,7 @@ const active = ref(tools[0])
 .setup-picker {
   margin: 24px 0;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
+  border-radius: var(--airlock-radius);
   overflow: hidden;
 }
 .picker-tabs {
@@ -128,7 +128,7 @@ const active = ref(tools[0])
 }
 .picker-tabs button {
   padding: 6px 14px;
-  border-radius: 20px;
+  border-radius: var(--airlock-radius-sm);
   font-size: 0.88em;
   font-weight: 500;
   color: var(--vp-c-text-2);
@@ -137,9 +137,13 @@ const active = ref(tools[0])
 .picker-tabs button:hover {
   color: var(--vp-c-brand-1);
 }
+.picker-tabs button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
 .picker-tabs button.active {
-  background: var(--vp-c-brand-1);
-  color: #fff;
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text);
 }
 .picker-panel {
   padding: 16px 20px;
@@ -150,7 +154,7 @@ const active = ref(tools[0])
 .picker-panel pre {
   margin: 0 0 10px;
   padding: 14px 16px;
-  border-radius: 8px;
+  border-radius: var(--airlock-radius);
   background: var(--vp-code-block-bg);
   overflow-x: auto;
 }

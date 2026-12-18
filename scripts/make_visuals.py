@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""Render the README demo GIF and the social/og image.
+"""Render the logo files, the README demo GIF and the social/og image.
 
 Needs ``rsvg-convert`` (librsvg) and ``magick`` (ImageMagick) on PATH; nothing from PyPI.
 The terminal text below is real ``pii-airlock`` 0.7.0 output, pasted in, not invented.
 Run the CLI from this repo (an older pipx install prints ``<PERSON_1>``-style tokens).
 
-    python3 scripts/make_visuals.py            # writes docs/public/demo.gif and og.png
+The logo master is ``design/logo.png`` (1024 px square, transparent). The browser extension
+keeps a copy of it, with ``design/logo-orange.png`` for its warning icon.
+
+    python3 scripts/make_visuals.py            # writes the logo files, demo.gif and og.png
 """
 
 from __future__ import annotations
 
+import base64
 import subprocess
 import tempfile
 from html import escape
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "docs" / "public"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "public"
+LOGO = ROOT / "design" / "logo.png"
 
 BG, FG, DIM = "#0f172a", "#e2e8f0", "#64748b"
 BLUE, GREEN, AMBER, PINK = "#60a5fa", "#4ade80", "#fbbf24", "#f472b6"
@@ -28,6 +34,38 @@ Line = list[Seg]
 
 def run(*cmd: str) -> None:
     subprocess.run(cmd, check=True)
+
+
+def data_uri(path: Path) -> str:
+    return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+# --------------------------------------------------------------------------- logo files
+
+def resize(size: int, path: Path) -> None:
+    run("magick", str(LOGO), "-filter", "Lanczos", "-resize", f"{size}x{size}", "-strip",
+        "-define", "png:compression-level=9", str(path))
+
+
+def make_logos() -> None:
+    resize(640, OUT / "logo.png")  # nav and home hero
+    resize(48, OUT / "logo-small.png")  # favicon and nav bar (24 px, 2x screens)
+    # iOS fills transparency with black: put the shield on white, with a margin.
+    run("magick", "-size", "180x180", "xc:white", "(", str(LOGO), "-filter", "Lanczos",
+        "-resize", "148x148", ")", "-gravity", "center", "-composite", "-strip",
+        str(OUT / "apple-touch-icon.png"))
+    # Every published README loads docs/public/logo.svg from main: keep that URL alive,
+    # as a wrapper around the PNG.
+    with tempfile.TemporaryDirectory() as tmp:
+        small = Path(tmp) / "logo-192.png"
+        resize(192, small)
+        (OUT / "logo.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" '
+            'viewBox="0 0 192 192">\n<title>pii-airlock</title>\n'
+            f'<image width="192" height="192" href="{data_uri(small)}"/>\n</svg>\n',
+            encoding="utf-8",
+        )
+    print("logo.png, logo-small.png, apple-touch-icon.png, logo.svg")
 
 
 # --------------------------------------------------------------------------- terminal GIF
@@ -64,8 +102,8 @@ SCRIPT: list[tuple[Line, bool, int]] = [  # (line, typed, pause_ms_after)
 def terminal_svg(lines: list[Line], cursor: tuple[int, int] | None) -> str:
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
-        f'<rect width="{W}" height="{H}" rx="14" fill="{BG}"/>',
-        f'<rect y="0" width="{W}" height="44" rx="14" fill="#1e293b"/>',
+        f'<rect width="{W}" height="{H}" rx="4" fill="{BG}"/>',
+        f'<rect y="0" width="{W}" height="44" rx="4" fill="#1e293b"/>',
         f'<rect y="30" width="{W}" height="14" fill="#1e293b"/>',
         '<circle cx="26" cy="22" r="6.5" fill="#f87171"/>',
         '<circle cx="48" cy="22" r="6.5" fill="#fbbf24"/>',
@@ -156,22 +194,12 @@ def og_svg() -> str:
     return "\n".join([
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" '
         'viewBox="0 0 1280 640">',
-        '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">',
-        '<stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#134e4a"/>',
-        '</linearGradient></defs>',
-        '<rect width="1280" height="640" fill="url(#bg)"/>',
-        # The logo: keep in sync with docs/public/logo.svg (candidate B, "the port").
-        '<g transform="translate(84 44) scale(2)">',
-        '<rect x="4" y="4" width="56" height="56" rx="16" fill="#0f172a"/>',
-        '<circle cx="32" cy="32" r="19" fill="none" stroke="#2dd4bf" stroke-width="4"/>',
-        '<circle cx="32" cy="32" r="10.5" fill="#2dd4bf"/>',
-        '<g fill="#0f172a"><circle cx="32" cy="29" r="3.1"/>',
-        '<path d="M30.7 30.8 29.6 37.2h4.8l-1.1-6.4z"/></g>',
-        '</g>',
+        f'<rect width="1280" height="640" fill="{BG}"/>',
+        f'<image x="96" y="48" width="128" height="128" href="{data_uri(OUT / "logo.png")}"/>',
         text(96, 318, 104, "#fff", "pii-airlock", ' font-weight="700"'),
         text(96, 388, 38, "#cbd5e1", "Keep real personal data out of your AI prompts."),
         text(96, 436, 30, "#5eead4", "Local. Reversible. No cloud."),
-        '<rect x="96" y="484" width="1088" height="84" rx="14" fill="#0f172a" opacity="0.85"/>',
+        '<rect x="96" y="484" width="1088" height="84" rx="4" fill="#1e293b"/>',
         f'<text x="124" y="535" font-family="{MONO}" font-size="22" '
         f'xml:space="preserve">{mapping}</text>',
         text(1184, 112, 26, "#5eead4", "Claude Code &#183; Codex &#183; Cursor &#183; Copilot",
@@ -185,11 +213,12 @@ def make_og(path: Path) -> None:
         svg = Path(tmp) / "og.svg"
         svg.write_text(og_svg(), encoding="utf-8")
         run("rsvg-convert", "-o", str(path), str(svg))
-        run("magick", str(path), "-strip", "-colors", "128", str(path))
+        run("magick", str(path), "-strip", "-colors", "256", str(path))
     print(f"{path.name}: {path.stat().st_size // 1024} KiB")
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    make_logos()
     make_gif(OUT / "demo.gif")
     make_og(OUT / "og.png")
